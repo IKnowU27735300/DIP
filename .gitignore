@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment and secrets
+.env
+.env.local
+*.key
+kaggle.json
+
+# Data files (keep raw dataset immutable and uncommitted)
+data/raw/
+data/processed/*.png
+data/processed/*.jpg
+data/processed/*.tif
+data/processed/*.tiff
+data/experiments/*.png
+data/experiments/*.npy
+
+# Outputs and caches (keep folder structure, exclude large artifacts)
+outputs/enhanced_images/*
+outputs/segmented_images/*
+outputs/frequency_visualizations/*
+!outputs/**/.gitkeep
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE / OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
