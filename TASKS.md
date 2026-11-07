@@ -10,10 +10,10 @@
 
 | Phase | Description | Target Date | Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Workspace Reconnaissance, Repo Architecture, Git, Config, Plan | 07 Nov 2026 | **IN PROGRESS** |
-| **Phase 1** | QBI Dataset Card, Verification Script, Explorer & Ingestion Pipeline | 10 Nov 2026 | **IN PROGRESS** |
-| **Review 1** | Review 1 Package: Proposal, Dataset Card, Initial App, Slides | 13 Nov 2026 | PLANNED |
-| **Phase 2A**| Core Preprocessing & Spatial Enhancements (CLAHE, Filters, Sharpening)| 20 Nov 2026 | PLANNED |
+| **Phase 0** | Workspace Reconnaissance, Repo Architecture, Git, Config, Plan | 07 Nov 2026 | **COMPLETED** |
+| **Phase 1** | QBI Dataset Card, Verification Script, Explorer & Ingestion Pipeline | 10 Nov 2026 | **COMPLETED** |
+| **Review 1** | Review 1 Package: Proposal, Dataset Card, Initial App, Slides | 13 Nov 2026 | **READY (13 Nov)** |
+| **Phase 2A**| Core Preprocessing & Spatial Enhancements (CLAHE, Filters, Sharpening)| 20 Nov 2026 | **COMPLETED (Ahead of Schedule)** |
 | **Phase 2B**| Frequency Domain Analysis (2D-FFT, LPF, HPF, Wavelet / IDFT) | 24 Nov 2026 | PLANNED |
 | **Review 2** | Review 2 Package: Core DIP Modules, Test Suite, Interim Report | 27 Nov 2026 | PLANNED |
 | **Phase 3A**| Segmentation (Otsu, Sobel/Canny, Morphology, Watershed) | 04 Dec 2026 | PLANNED |

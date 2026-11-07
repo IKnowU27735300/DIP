@@ -31,9 +31,23 @@ from src.acquisition import (
     scan_dataset_inventory,
     ImageAcquisitionError,
 )
+from src.preprocessing import (
+    convert_color_space,
+    resize_image,
+    normalize_dynamic_range,
+)
+from src.enhancement import (
+    adjust_brightness_contrast,
+    apply_gamma_correction,
+    equalize_histogram,
+    apply_clahe,
+    apply_spatial_filter,
+    apply_unsharp_mask,
+)
 from src.visualization import (
     create_side_by_side_comparison,
     plot_intensity_histogram,
+    plot_histogram_comparison,
 )
 
 # Page configuration
@@ -239,18 +253,120 @@ elif menu_choice == "3. Image Acquisition & Ingestion":
         st.info("👆 Please select an image above to trigger validation, metadata extraction, and histogram generation.")
 
 # ==============================================================================
-# TAB 4+: PLACEHOLDERS FOR SEQUENTIAL ROADMAP
+# TAB 4: SPATIAL PREPROCESSING & ENHANCEMENT LABORATORY
 # ==============================================================================
 elif menu_choice == "4. Spatial Preprocessing & Enhancement (W2-W3)":
-    st.header("Module 2 & 3: Preprocessing, Histogram Equalization & Spatial Filtering")
-    st.info("Scheduled for Week 2 (14–20 Nov 2026) & Week 3 (21–27 Nov 2026).")
-    st.markdown("""
-    **Upcoming Modules:**
-    - Color Space Conversions ($RGB \\leftrightarrow HSV$, Grayscale, $LAB$)
-    - Global Histogram Equalization vs. CLAHE (Contrast Limited Adaptive Histogram Equalization)
-    - Spatial Denoising: Gaussian, Median, Bilateral, and Non-Local Means (NLM)
-    - Spatial Sharpening: Laplacian and Unsharp Masking
-    """)
+    st.header("✨ Modules 2 & 3: Spatial Preprocessing, Contrast Enhancement & Filtering")
+    st.markdown("Test and compare point transformations, histogram equalization, CLAHE, spatial filtering, and sharpening on bio-imaging samples.")
+
+    # Upload or sample image loader
+    uploaded_lab_file = st.file_uploader(
+        "Upload Image for Spatial Enhancement:",
+        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+        key="enhancement_uploader"
+    )
+
+    if uploaded_lab_file is not None:
+        try:
+            raw_img, meta = load_image(uploaded_lab_file)
+
+            # Controls layout: 2 columns
+            col_ctrl, col_view = st.columns([1, 2])
+
+            with col_ctrl:
+                st.subheader("⚙️ Processing Controls")
+
+                # Operation Selector
+                op_mode = st.selectbox(
+                    "Select Enhancement Operation:",
+                    [
+                        "Global Histogram Equalization (HE)",
+                        "Contrast Limited Adaptive HE (CLAHE)",
+                        "Brightness & Contrast Linear Adjustment",
+                        "Power-Law (Gamma) Correction",
+                        "Spatial Denoising Filter (Gaussian / Median / Bilateral)",
+                        "Unsharp Masking Sharpening",
+                        "Color Space Conversion"
+                    ]
+                )
+
+                processed_img = raw_img.copy()
+                op_description = ""
+
+                if op_mode == "Global Histogram Equalization (HE)":
+                    op_description = "Stretches global dynamic range by linearizing the Cumulative Distribution Function (CDF). Notice potential noise amplification in uniform backgrounds."
+                    processed_img = equalize_histogram(raw_img)
+
+                elif op_mode == "Contrast Limited Adaptive HE (CLAHE)":
+                    op_description = "Divides the image into contextual tiles, clips local histograms to prevent noise saturation, and interpolates across tile boundaries."
+                    clip_val = st.slider("CLAHE Clip Limit", min_value=1.0, max_value=8.0, value=2.5, step=0.5)
+                    grid_sz = st.select_slider("Tile Grid Size", options=[4, 8, 16, 32], value=8)
+                    processed_img = apply_clahe(raw_img, clip_limit=clip_val, tile_grid_size=(grid_sz, grid_sz))
+
+                elif op_mode == "Brightness & Contrast Linear Adjustment":
+                    op_description = "Applies g(x, y) = alpha * f(x, y) + beta. Alpha scales contrast; beta shifts brightness."
+                    alpha_val = st.slider("Contrast Multiplier (Alpha)", min_value=0.2, max_value=3.0, value=1.2, step=0.1)
+                    beta_val = st.slider("Brightness Offset (Beta)", min_value=-100, max_value=100, value=10, step=5)
+                    processed_img = adjust_brightness_contrast(raw_img, alpha=alpha_val, beta=beta_val)
+
+                elif op_mode == "Power-Law (Gamma) Correction":
+                    op_description = "Applies s = 255 * (r / 255)^gamma. Gamma < 1.0 expands dark shadow regions; Gamma > 1.0 compresses highlights."
+                    gamma_val = st.slider("Gamma Exponent", min_value=0.1, max_value=3.0, value=0.6, step=0.1)
+                    processed_img = apply_gamma_correction(raw_img, gamma=gamma_val)
+
+                elif op_mode == "Spatial Denoising Filter (Gaussian / Median / Bilateral)":
+                    ftype = st.selectbox("Filter Algorithm:", ["Gaussian", "Median", "Bilateral", "Box"])
+                    k_sz = st.select_slider("Kernel Size (Odd)", options=[3, 5, 7, 9, 11], value=5)
+                    if ftype.lower() == "gaussian":
+                        sig = st.slider("Gaussian Sigma", min_value=0.5, max_value=5.0, value=1.5, step=0.5)
+                        processed_img = apply_spatial_filter(raw_img, filter_type="gaussian", kernel_size=k_sz, sigma=sig)
+                    elif ftype.lower() == "median":
+                        processed_img = apply_spatial_filter(raw_img, filter_type="median", kernel_size=k_sz)
+                    elif ftype.lower() == "bilateral":
+                        st.caption("Bilateral filtering combines geometric distance and photometric range similarity for edge preservation.")
+                        d_val = st.slider("Neighborhood Diameter (d)", min_value=3, max_value=15, value=9, step=2)
+                        s_color = st.slider("Sigma Color (Intensity Distance)", min_value=10.0, max_value=150.0, value=75.0, step=5.0)
+                        s_space = st.slider("Sigma Space (Coordinate Distance)", min_value=10.0, max_value=150.0, value=75.0, step=5.0)
+                        processed_img = apply_spatial_filter(
+                            raw_img, filter_type="bilateral", d=d_val, sigma_color=s_color, sigma_space=s_space
+                        )
+                    else:
+                        processed_img = apply_spatial_filter(raw_img, filter_type="box", kernel_size=k_sz)
+
+                elif op_mode == "Unsharp Masking Sharpening":
+                    op_description = "Calculates high-frequency spatial mask [f(x, y) - f_blurred(x, y)] and scales it by a boost factor to sharpen boundaries."
+                    k_sz = st.select_slider("Blur Kernel Size", options=[3, 5, 7, 9], value=5)
+                    boost = st.slider("Sharpening Boost (Amount)", min_value=0.5, max_value=4.0, value=1.8, step=0.2)
+                    thresh = st.slider("Noise Suppression Threshold", min_value=0, max_value=25, value=3, step=1)
+                    processed_img = apply_unsharp_mask(raw_img, kernel_size=k_sz, amount=boost, threshold=thresh)
+
+                elif op_mode == "Color Space Conversion":
+                    target_space = st.selectbox("Target Color Space:", ["GRAY", "HSV", "LAB", "YCRCB"])
+                    converted = convert_color_space(raw_img, target_space)
+                    processed_img = converted
+
+                st.info(op_description)
+
+            with col_view:
+                st.subheader("🖼️ Comparative Viewport")
+                fig_cmp = create_side_by_side_comparison(
+                    raw_img,
+                    processed_img,
+                    title_orig=f"Original ({meta['width']}x{meta['height']})",
+                    title_proc=f"Enhanced: {op_mode}"
+                )
+                st.pyplot(fig_cmp)
+                plt.close(fig_cmp)
+
+                st.subheader("📊 Dynamic Range & Histogram Comparison")
+                fig_hist_cmp = plot_histogram_comparison(raw_img, processed_img)
+                st.pyplot(fig_hist_cmp)
+                plt.close(fig_hist_cmp)
+
+        except Exception as e:
+            st.error(f"Processing Error: {e}")
+    else:
+        st.info("👆 Please upload an image above to begin testing spatial enhancement and filtering.")
 
 elif menu_choice == "5. Frequency Domain Analysis (W3)":
     st.header("Module 4: 2D-FFT and Frequency Domain Filtering")
