@@ -5,7 +5,7 @@ Course: DSC4019 - Digital Image Processing
 
 import numpy as np
 import pytest
-from src.preprocessing import convert_color_space, resize_image, normalize_dynamic_range
+from src.preprocessing import convert_color_space, resize_image, normalize_dynamic_range, decompose_channels
 
 
 @pytest.fixture
@@ -66,3 +66,18 @@ def test_normalize_dynamic_range():
     norm = normalize_dynamic_range(arr, method="minmax", target_range=(0.0, 255.0))
     assert norm.min() == 0
     assert norm.max() == 255
+
+
+def test_decompose_channels(synthetic_color_image):
+    """Verifies that channel decomposition extracts each constituent channel."""
+    decomp_rgb = decompose_channels(synthetic_color_image, "RGB")
+    assert len(decomp_rgb) == 3
+    assert "R (Red Channel)" in decomp_rgb
+
+    decomp_hsv = decompose_channels(synthetic_color_image, "HSV")
+    assert len(decomp_hsv) == 3
+    assert any("Hue" in k for k in decomp_hsv)
+
+    decomp_gray = decompose_channels(synthetic_color_image, "GRAY")
+    assert len(decomp_gray) == 1
+

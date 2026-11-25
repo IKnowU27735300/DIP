@@ -1,0 +1,396 @@
+"""
+Flask Backend Server for HTML/CSS/JS Frontend.
+Course: DSC4019 - Digital Image Processing | M.Tech Data Science
+Student: Anish Inamadar
+"""
+
+import os
+import io
+import base64
+import time
+from pathlib import Path
+from flask import Flask, request, jsonify, send_file, send_from_directory
+from flask_cors import CORS
+import numpy as np
+import cv2
+
+from config import RAW_DATA_DIR, ALLOWED_EXTENSIONS
+from src.acquisition import load_image, extract_metadata, scan_dataset_inventory
+from src.preprocessing import (
+    convert_color_space,
+    resize_image,
+    normalize_dynamic_range,
+    decompose_channels,
+)
+from src.enhancement import (
+    adjust_brightness_contrast,
+    apply_gamma_correction,
+    equalize_histogram,
+    apply_clahe,
+    apply_spatial_filter,
+    apply_unsharp_mask,
+)
+from src.frequency_analysis import (
+    compute_2d_fft,
+    create_frequency_filter,
+    apply_frequency_filter,
+    reconstruct_idft,
+    analyze_ringing_artifacts,
+    haar_wavelet_decompose_2d,
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
+CORS(app)
+
+
+def array_to_base64_png(img_arr: np.ndarray) -> str:
+    """Encodes a uint8 image array to base64 data URI."""
+    if img_arr.ndim == 3:
+        bgr = cv2.cvtColor(img_arr, cv2.COLOR_RGB2BGR)
+    else:
+        bgr = img_arr
+    success, buffer = cv2.imencode(".png", bgr)
+    if not success:
+        raise ValueError("Image encoding failed")
+    b64 = base64.b64encode(buffer).decode("utf-8")
+    return f"data:image/png;base64,{b64}"
+
+
+def base64_to_array(b64_str: str) -> np.ndarray:
+    """Decodes a base64 data URI or raw string to a canonical RGB/Gray uint8 array."""
+    if "," in b64_str:
+        b64_str = b64_str.split(",")[1]
+    raw = base64.b64decode(b64_str)
+    nparr = np.frombuffer(raw, np.uint8)
+    img_bgr = cv2.imdecode(nparr, cv2.IMREAD_UNCHANGED)
+    if img_bgr.ndim == 2:
+        return cv2.cvtColor(img_bgr, cv2.COLOR_GRAY2RGB)
+    elif img_bgr.shape[2] == 4:
+        return cv2.cvtColor(img_bgr, cv2.COLOR_BGRA2RGB)
+    else:
+        return cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+
+
+@app.route("/")
+def index():
+    return send_from_directory(str(FRONTEND_DIR), "index.html")
+
+
+@app.route("/api/dataset/inventory", methods=["GET"])
+def get_inventory():
+    inv = scan_dataset_inventory(RAW_DATA_DIR)
+    return jsonify(inv)
+
+
+@app.route("/api/dataset/image/<filename>", methods=["GET"])
+def get_dataset_image(filename):
+    p = RAW_DATA_DIR / filename
+    if not p.exists() or not p.is_file():
+        return jsonify({"error": "File not found"}), 404
+    img, meta = load_image(p)
+    b64 = array_to_base64_png(img)
+    return jsonify({"filename": filename, "image": b64, "metadata": meta})
+
+
+@app.route("/api/upload", methods=["POST"])
+def upload_file():
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+    f = request.files["file"]
+    try:
+        img, meta = load_image(f)
+        b64 = array_to_base64_png(img)
+        return jsonify({"filename": f.filename, "image": b64, "metadata": meta})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+# ==============================================================================
+# WEEK 01 DEDICATED ENDPOINTS (COLOR SPACES, RESIZING, NORMALIZATION)
+# ==============================================================================
+@app.route("/api/preprocess/colorspace", methods=["POST"])
+def api_preprocess_colorspace():
+    """Week 01 Topic 2: Color space conversion and channel decomposition."""
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    target_space = data.get("target_space", "GRAY").upper()
+
+    try:
+        converted = convert_color_space(img, target_space)
+        channels_dict = decompose_channels(img, target_space)
+        
+        # Prepare display version for main viewport (RGB if Gray, or directly if RGB)
+        if target_space in {"GRAY", "GRAYSCALE"} or converted.ndim == 2:
+            display_arr = cv2.cvtColor(converted, cv2.COLOR_GRAY2RGB)
+            formula_note = "Y = 0.299*R + 0.587*G + 0.114*B (ITU-R BT.601 standard luminance)"
+        else:
+            display_arr = converted
+            formula_note = f"Transformed RGB to {target_space} color space"
+
+        # Encode individual channels
+        encoded_channels = {}
+        for ch_name, ch_arr in channels_dict.items():
+            encoded_channels[ch_name] = array_to_base64_png(ch_arr)
+
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        b64_out = array_to_base64_png(display_arr)
+        meta_out = extract_metadata(display_arr)
+
+        return jsonify({
+            "processed_image": b64_out,
+            "target_space": target_space,
+            "formula_note": formula_note,
+            "channels": encoded_channels,
+            "metadata": meta_out,
+            "latency_ms": latency_ms
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/preprocess/resize", methods=["POST"])
+def api_preprocess_resize():
+    """Week 01 Topic 2: Aspect-ratio preserving or forced resizing."""
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    target_w = int(data.get("target_width", 256))
+    target_h = int(data.get("target_height", 256))
+    preserve_aspect = bool(data.get("preserve_aspect_ratio", True))
+    interp = str(data.get("interpolation", "bilinear")).lower()
+
+    try:
+        resized = resize_image(img, (target_w, target_h), preserve_aspect_ratio=preserve_aspect, interpolation=interp)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        b64_out = array_to_base64_png(resized)
+        meta_out = extract_metadata(resized)
+
+        return jsonify({
+            "processed_image": b64_out,
+            "metadata": meta_out,
+            "latency_ms": latency_ms,
+            "final_dimensions": f"{resized.shape[1]}x{resized.shape[0]} px"
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/preprocess/normalize", methods=["POST"])
+def api_preprocess_normalize():
+    """Week 01 Topic 2: Dynamic range normalization (min-max or z-score)."""
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    method = str(data.get("method", "minmax")).lower()
+
+    try:
+        normalized = normalize_dynamic_range(img, method=method)
+        if method == "zscore":
+            # For visualization, scale z-score to 0-255
+            z_scaled = cv2.normalize(normalized, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+            b64_out = array_to_base64_png(z_scaled)
+        else:
+            b64_out = array_to_base64_png(normalized)
+
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        meta_out = extract_metadata(normalized if method == "minmax" else z_scaled)
+
+        return jsonify({
+            "processed_image": b64_out,
+            "metadata": meta_out,
+            "latency_ms": latency_ms
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+
+@app.route("/api/process/spatial", methods=["POST"])
+def process_spatial():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    op = data.get("operation", "clahe")
+    params = data.get("params", {})
+
+    if op == "clahe":
+        clip = float(params.get("clip_limit", 2.5))
+        grid = int(params.get("grid_size", 8))
+        res = apply_clahe(img, clip_limit=clip, tile_grid_size=(grid, grid))
+    elif op == "he":
+        res = equalize_histogram(img)
+    elif op == "gamma":
+        gamma = float(params.get("gamma", 1.0))
+        res = apply_gamma_correction(img, gamma=gamma)
+    elif op == "contrast_brightness":
+        alpha = float(params.get("alpha", 1.2))
+        beta = float(params.get("beta", 10.0))
+        res = adjust_brightness_contrast(img, alpha=alpha, beta=beta)
+    elif op == "filter":
+        ftype = params.get("filter_type", "bilateral").lower()
+        k = int(params.get("kernel_size", 5))
+        sig = float(params.get("sigma", 1.5))
+        d = int(params.get("d", 9))
+        sc = float(params.get("sigma_color", 75.0))
+        ss = float(params.get("sigma_space", 75.0))
+        res = apply_spatial_filter(img, filter_type=ftype, kernel_size=k, sigma=sig, d=d, sigma_color=sc, sigma_space=ss)
+    elif op == "unsharp":
+        k = int(params.get("kernel_size", 5))
+        boost = float(params.get("amount", 1.8))
+        thresh = int(params.get("threshold", 3))
+        res = apply_unsharp_mask(img, kernel_size=k, amount=boost, threshold=thresh)
+    elif op == "colorspace":
+        space = params.get("target_space", "GRAY").upper()
+        res = convert_color_space(img, space)
+        if res.ndim == 2:
+            res = cv2.cvtColor(res, cv2.COLOR_GRAY2RGB)
+    else:
+        return jsonify({"error": f"Unknown operation {op}"}), 400
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    b64_out = array_to_base64_png(res)
+    meta_out = extract_metadata(res)
+
+    return jsonify({"processed_image": b64_out, "metadata": meta_out, "latency_ms": latency_ms})
+
+
+@app.route("/api/process/frequency", methods=["POST"])
+def process_frequency():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+
+    sub_op = data.get("operation", "filter")
+    params = data.get("params", {})
+
+    f_shift, mag_spec, phase_spec = compute_2d_fft(gray)
+    # Normalize mag_spec to [0, 255] uint8 for display
+    mag_norm = cv2.normalize(mag_spec, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+    if sub_op == "wavelet":
+        w_dict = haar_wavelet_decompose_2d(gray)
+        comp_norm = cv2.normalize(np.abs(w_dict["composite"]), None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return jsonify({
+            "wavelet_composite": array_to_base64_png(comp_norm),
+            "energy_approximation_pct": w_dict["energy_approximation_pct"],
+            "energy_details_pct": w_dict["energy_details_pct"],
+            "latency_ms": latency_ms,
+        })
+    elif sub_op == "ringing":
+        cutoff = float(params.get("cutoff", 25.0))
+        res_ring = analyze_ringing_artifacts(gray, cutoff=cutoff)
+        out_ring = {}
+        for ftype, info in res_ring.items():
+            out_ring[ftype] = {
+                "image": array_to_base64_png(info["reconstructed"]),
+                "mse": info["mse_to_original"],
+                "assessment": info["ringing_assessment"],
+            }
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return jsonify({"ringing_results": out_ring, "latency_ms": latency_ms})
+    else:
+        ftype = params.get("filter_type", "gaussian").lower()
+        ptype = params.get("pass_type", "low").lower()
+        cutoff = float(params.get("cutoff", 30.0))
+        order = int(params.get("order", 2))
+
+        h_mask = create_frequency_filter(gray.shape, filter_type=ftype, pass_type=ptype, cutoff=cutoff, order=order)
+        g_shift, g_mag = apply_frequency_filter(f_shift, h_mask)
+        recon = reconstruct_idft(g_shift)
+
+        h_disp = (h_mask * 255.0).astype(np.uint8)
+        g_mag_disp = cv2.normalize(g_mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        return jsonify({
+            "input_spectrum": array_to_base64_png(mag_norm),
+            "filter_mask": array_to_base64_png(h_disp),
+            "output_spectrum": array_to_base64_png(g_mag_disp),
+            "reconstructed_image": array_to_base64_png(recon),
+            "latency_ms": latency_ms,
+        })
+
+
+@app.route("/api/process/segmentation", methods=["POST"])
+def process_segmentation():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    params = data.get("params", {})
+    method = data.get("method", "otsu").lower()
+
+    if method == "otsu":
+        blur = cv2.GaussianBlur(gray, (5, 5), 0)
+        thresh_val, binary = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    elif method == "adaptive":
+        block = int(params.get("block_size", 11))
+        if block % 2 == 0:
+            block += 1
+        c_val = float(params.get("c_val", 2.0))
+        binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, block, c_val)
+        thresh_val = "Adaptive Gaussian"
+    elif method == "canny":
+        t1 = int(params.get("t_low", 50))
+        t2 = int(params.get("t_high", 150))
+        binary = cv2.Canny(gray, t1, t2)
+        thresh_val = f"Canny ({t1}, {t2})"
+    elif method == "sobel":
+        gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
+        gy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
+        mag = np.hypot(gx, gy)
+        binary = cv2.normalize(mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        thresh_val = "Sobel Gradient"
+    elif method == "morphology":
+        op_name = params.get("morph_op", "opening").lower()
+        k_sz = int(params.get("kernel_size", 3))
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_sz, k_sz))
+        _, bin_mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        if op_name == "erosion":
+            binary = cv2.erode(bin_mask, kernel, iterations=1)
+        elif op_name == "dilation":
+            binary = cv2.dilate(bin_mask, kernel, iterations=1)
+        elif op_name == "opening":
+            binary = cv2.morphologyEx(bin_mask, cv2.MORPH_OPEN, kernel)
+        else:
+            binary = cv2.morphologyEx(bin_mask, cv2.MORPH_CLOSE, kernel)
+        thresh_val = f"Morphology ({op_name})"
+    else:
+        return jsonify({"error": f"Unknown method {method}"}), 400
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    b64_out = array_to_base64_png(binary)
+
+    return jsonify({"segmented_image": b64_out, "threshold_info": str(thresh_val), "latency_ms": latency_ms})
+
+
+if __name__ == "__main__":
+    print("=" * 60)
+    print("Starting DIP Web Server (Flask + HTML/CSS/JS Frontend)")
+    print("Open your browser at: http://localhost:5000")
+    print("=" * 60)
+    app.run(host="0.0.0.0", port=5000, debug=False)

@@ -4,7 +4,8 @@ Course: DSC4019 - Digital Image Processing Mini Project | M.Tech Data Science
 Student: Anish Inamadar
 Institution: Faculty of Data Science
 
-Single Integrated Streamlit Application.
+Single Integrated Streamlit Application — Week 01 Active Pipeline.
+Subsequent milestones (Weeks 02-05) unlock sequentially upon prompt.
 """
 
 import sys
@@ -13,6 +14,7 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import cv2
 
 # Ensure project root is in sys.path
 BASE_DIR = Path(__file__).resolve().parent
@@ -35,35 +37,17 @@ from src.preprocessing import (
     convert_color_space,
     resize_image,
     normalize_dynamic_range,
-)
-from src.enhancement import (
-    adjust_brightness_contrast,
-    apply_gamma_correction,
-    equalize_histogram,
-    apply_clahe,
-    apply_spatial_filter,
-    apply_unsharp_mask,
+    decompose_channels,
 )
 from src.visualization import (
     create_side_by_side_comparison,
     plot_intensity_histogram,
     plot_histogram_comparison,
-    plot_frequency_spectrum,
-    plot_frequency_filtering_pipeline,
-    plot_wavelet_subbands,
-)
-from src.frequency_analysis import (
-    compute_2d_fft,
-    create_frequency_filter,
-    apply_frequency_filter,
-    reconstruct_idft,
-    analyze_ringing_artifacts,
-    haar_wavelet_decompose_2d,
 )
 
 # Page configuration
 st.set_page_config(
-    page_title="AI-Based Intelligent DIP System | DSC4019",
+    page_title="BioScan AI — Week 01 Pipeline | DSC4019",
     page_icon="🔬",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -97,35 +81,38 @@ st.markdown("""
         font-weight: 600;
         font-size: 0.85rem;
     }
+    .locked-badge {
+        background-color: #FEE2E2;
+        color: #991B1B;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-# Sidebar Navigation
-st.sidebar.title("🔬 DIP System Navigation")
-st.sidebar.markdown(f"**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** QBI Image Enhancement")
+# Sidebar Navigation (Week 01 Scope Only)
+st.sidebar.title("🔬 BioScan AI Navigation")
+st.sidebar.markdown(f"**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Active Milestone:** **Week 01**")
 
 menu_choice = st.sidebar.radio(
     "Select System Module:",
     [
         "1. Project Overview & Blueprint",
-        "2. QBI Dataset Explorer",
-        "3. Image Acquisition & Ingestion",
-        "4. Spatial Preprocessing & Enhancement (W2-W3)",
-        "5. Frequency Domain Analysis (W3)",
-        "6. Segmentation & Morphology (W4)",
-        "7. Feature Extraction & Analytics (W5)",
-        "8. Evaluation & Review Gates"
+        "2. Topic 1: QBI Dataset Explorer",
+        "3. Topic 1: Image Ingestion & Validation",
+        "4. Topic 2: Color Space Conversions & Preprocessing",
+        "5. 🔒 Upcoming Weeks (Locked)"
     ]
 )
 
 st.sidebar.divider()
 st.sidebar.markdown("""
-**Compulsory Review Deadlines:**
-- 🗓️ **Review 1:** 13 Nov 2026 (Proposal & Dataset)
-- 🗓️ **Review 2:** 27 Nov 2026 (Core DIP Pipeline)
-- 🗓️ **Review 3:** 11 Dec 2026 (Integration & Analytics)
-- 🗓️ **Review 4:** 18 Dec 2026 (Final Demo / Viva)
-- 🎯 **Target Submission:** 23 Dec 2026
+**Project Governance & Submission:**
+- 🎯 **Target Submission:** **22 Dec 2026**
+- 📌 **Active Scope:** Week 01 (Topics 1 & 2)
+- 🔒 **Subsequent Weeks:** Locked until *"complete next week"* command.
 """)
 
 # ==============================================================================
@@ -139,74 +126,109 @@ if menu_choice == "1. Project Overview & Blueprint":
     with col1:
         st.metric("Total Reviews", "4 Reviews", "5 Marks Each (20 Total)")
     with col2:
-        st.metric("Hard Deadline", "24 Dec 2026", "Target: 23 Dec 2026")
+        st.metric("Final Submission", "22 Dec 2026", "Hard Target")
     with col3:
         st.metric("Locked Dataset", "QBI Enhancement", "kmader / Kaggle")
     with col4:
-        st.metric("Application Mode", "Modular Streamlit", "Full DIP Pipeline")
+        st.metric("Active Sprint", "Week 01", "Acquisition & Preprocessing")
 
     st.divider()
-    st.subheader("System Architecture & Faculty Requirements Mapping")
+    st.subheader("System Architecture & Weekly Progress Tracker")
 
     arch_df = pd.DataFrame([
-        {"Module": "Image Acquisition", "Faculty Requirement": "Upload, format validation, dimensions, channels, metadata", "Status": "✅ Completed (Week 1)"},
-        {"Module": "Preprocessing & Enhancement", "Faculty Requirement": "RGB/HSV/Gray, resizing, histogram equalization, CLAHE, denoising, sharpening", "Status": "⏳ Scheduled (Week 2)"},
-        {"Module": "Frequency Analysis", "Faculty Requirement": "DFT/FFT magnitude spectrum, low/high-pass filters, wavelet demo", "Status": "⏳ Scheduled (Week 3)"},
-        {"Module": "Segmentation & Morphology", "Faculty Requirement": "Thresholding, Sobel/Canny edges, morphology, region-based method", "Status": "⏳ Scheduled (Week 4)"},
-        {"Module": "Feature Extraction", "Faculty Requirement": "Shape descriptors, color statistics, GLCM texture features", "Status": "⏳ Scheduled (Week 5)"},
-        {"Module": "Intelligent Analytics", "Faculty Requirement": "Scoped quality/degradation classifier, baseline comparison", "Status": "⏳ Scheduled (Week 5)"},
-        {"Module": "Evaluation & Reporting", "Faculty Requirement": "PSNR/SSIM on pairs, no-reference metrics, runtime efficiency", "Status": "⏳ Scheduled (Week 6)"},
+        {"Sprint": "Week 01", "Module": "Image Acquisition & Preprocessing", "Faculty Requirements Covered": "Multi-format validation (.png, .tif, .jpg, .bmp), corruption checks, 50MB limit, metadata extraction, RGB<->Gray/HSV/LAB/YCrCb, proportional resizing, dynamic range normalization", "Status": "✅ Active & Completed"},
+        {"Sprint": "Week 02", "Module": "Spatial Filtering & Contrast Enhancement", "Faculty Requirements Covered": "Global HE, CLAHE, Gaussian/Median/Bilateral denoising, Unsharp masking", "Status": "🔒 Locked (Awaiting 'complete next week')"},
+        {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian filters, Gibbs ringing, 2D Haar DWT", "Status": "🔒 Locked"},
+        {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Otsu & adaptive thresholding, Sobel & Canny edge detection, morphology (open/close)", "Status": "🔒 Locked"},
+        {"Sprint": "Week 05", "Module": "Feature Extraction & Viva Review Defense", "Faculty Requirements Covered": "GLCM texture, color moments, shape descriptors, quality classifier baseline, final viva prep", "Status": "🔒 Locked"},
     ])
     st.dataframe(arch_df, use_container_width=True, hide_index=True)
 
     st.markdown("""
-    ### Key Academic Principles
-    1. **Strict Dataset Lock:** Grounded exclusively in the Quantitative Bio-Imaging (QBI) dataset.
-    2. **Academic Explainability:** Prioritizes classical DIP foundations (spatial kernels, Fourier domain transfers, morphological structuring elements).
-    3. **Data Protection & Reproducibility:** Fixed random seeds (`seed=42`), zero test-set leakage, transparent disclosure of synthetic degradation benchmarks.
+    ### Week 01 Scope & Objectives
+    1. **Topic 1: Image Acquisition, Multi-Format Validation & Metadata Extraction**
+       - Ingestion across standard and scientific raster formats (PNG, TIFF, JPEG, BMP).
+       - File integrity checking, corrupted header interception, 50MB size guardrails.
+       - Extraction of spatial dimensions, channels, data types, memory footprints, and pixel statistics.
+       - Systematic inventory scanning of the Quantitative Bio-Imaging (QBI) microscopy dataset.
+    2. **Topic 2: Preprocessing, Color Space Transformations & Proportional Resizing**
+       - Classical color space transformations:
+         - **RGB $\leftrightarrow$ Grayscale**: Luminance weighted sum ($Y = 0.299R + 0.587G + 0.114B$).
+         - **RGB $\leftrightarrow$ HSV**: Chromatic Hue ($H$) and Saturation ($S$) separated from achromatic Value ($V$).
+         - **RGB $\leftrightarrow$ CIE LAB**: Perceptually uniform Lightness ($L^*$) and color-opponent channels ($a^*, b^*$).
+         - **RGB $\leftrightarrow$ YCrCb**: Digital video standard separating Luma ($Y$) from Chroma ($Cr, Cb$).
+       - Aspect-ratio preserving proportional resizing (bilinear, bicubic, nearest-neighbor).
+       - Dynamic range scaling (Min-Max $[0, 255]$ and zero-mean Z-score).
     """)
 
 # ==============================================================================
-# TAB 2: QBI DATASET EXPLORER
+# TAB 2: TOPIC 1 — QBI DATASET EXPLORER
 # ==============================================================================
-elif menu_choice == "2. QBI Dataset Explorer":
-    st.header("🔬 Quantitative Bio-Imaging (QBI) Dataset Explorer")
+elif menu_choice == "2. Topic 1: QBI Dataset Explorer":
+    st.header("🔬 Topic 1: Quantitative Bio-Imaging (QBI) Dataset Explorer")
     st.markdown(f"**Official Repository:** [{DATASET_METADATA['url']}]({DATASET_METADATA['url']}) | **Author:** {DATASET_METADATA['owner']}")
 
     inventory = scan_dataset_inventory(RAW_DATA_DIR)
 
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        st.metric("Status", inventory["status"])
+        st.metric("Inventory Status", inventory["status"])
     with c2:
-        st.metric("Discovered Images", inventory["total_images"])
+        st.metric("Discovered Specimens", inventory["total_images"])
     with c3:
         st.metric("Storage Volume", f"{inventory.get('total_size_mb', 0)} MB")
     with c4:
         st.metric("Local Target Path", "data/raw/qbi_image_enhancement")
 
     if inventory["status"] == "EMPTY" or inventory["status"] == "NOT_FOUND":
-        st.warning("⚠️ The local dataset folder `data/raw/qbi_image_enhancement/` is currently waiting for downloaded image files.")
-        st.info("""
-        **Download Instructions:**
-        1. Open the Kaggle dataset page: [https://www.kaggle.com/datasets/kmader/qbi-image-enhancement](https://www.kaggle.com/datasets/kmader/qbi-image-enhancement)
-        2. Download and unzip the archive into:
-           `s:\\CODE\\DIP\\data\\raw\\qbi_image_enhancement\\`
-        3. Or execute via terminal: `python scripts/download_qbi_dataset.py`
-        """)
+        st.warning("⚠️ The local dataset folder `data/raw/qbi_image_enhancement/` is waiting for downloaded files.")
     else:
-        st.success(f"✅ Verified {inventory['total_images']} raw images ready for processing.")
+        st.success(f"✅ Verified {inventory['total_images']} raw bio-imaging specimens ready for processing.")
         if inventory["formats"]:
             st.write("**Format Distribution:**", inventory["formats"])
         if inventory["files"]:
             files_df = pd.DataFrame(inventory["files"])
-            st.dataframe(files_df.head(20), use_container_width=True)
+            st.dataframe(files_df, use_container_width=True)
+
+        st.divider()
+        st.subheader("🔬 Open & Inspect Dataset Specimens")
+        selected_file_name = st.selectbox(
+            "Select an image from the QBI dataset to open:",
+            options=[f["name"] for f in inventory["files"]]
+        )
+
+        if selected_file_name:
+            selected_path = RAW_DATA_DIR / selected_file_name
+            try:
+                img_data, img_meta = load_image(selected_path)
+
+                c_img, c_hist = st.columns([1, 1])
+                with c_img:
+                    st.markdown(f"**Specimen Preview:** `{selected_file_name}`")
+                    if img_data.ndim == 2:
+                        st.image(img_data, caption=f"Grayscale Bio-Imaging ({img_meta['width']}x{img_meta['height']} px)", use_container_width=True, clamp=True)
+                    else:
+                        st.image(img_data, caption=f"RGB Histological Stain ({img_meta['width']}x{img_meta['height']} px)", use_container_width=True)
+
+                with c_hist:
+                    st.markdown("**Intensity Histogram:**")
+                    fig_h = plot_intensity_histogram(img_data, title=f"Histogram: {selected_file_name}")
+                    st.pyplot(fig_h)
+                    plt.close(fig_h)
+
+                # Show metadata attributes
+                st.markdown("**Specimen Metadata Breakdown:**")
+                meta_table = pd.DataFrame(list(img_meta.items()), columns=["Attribute", "Value"])
+                st.dataframe(meta_table, use_container_width=True, hide_index=True)
+
+            except Exception as e:
+                st.error(f"Failed to open specimen: {e}")
 
 # ==============================================================================
-# TAB 3: IMAGE ACQUISITION & INGESTION
+# TAB 3: TOPIC 1 — IMAGE INGESTION & VALIDATION
 # ==============================================================================
-elif menu_choice == "3. Image Acquisition & Ingestion":
-    st.header("📥 Module 1: Image Acquisition & Metadata Validation")
+elif menu_choice == "3. Topic 1: Image Ingestion & Validation":
+    st.header("📥 Topic 1: Image Ingestion, Integrity Validation & Metadata")
     st.markdown("Upload any bio-imaging sample or test image (PNG, JPG, TIFF, BMP) to inspect dimensions, channels, and spectral properties.")
 
     col_up, col_info = st.columns([1, 1])
@@ -264,308 +286,191 @@ elif menu_choice == "3. Image Acquisition & Ingestion":
         st.info("👆 Please select an image above to trigger validation, metadata extraction, and histogram generation.")
 
 # ==============================================================================
-# TAB 4: SPATIAL PREPROCESSING & ENHANCEMENT LABORATORY
+# TAB 4: TOPIC 2 — COLOR SPACE CONVERSIONS & PREPROCESSING
 # ==============================================================================
-elif menu_choice == "4. Spatial Preprocessing & Enhancement (W2-W3)":
-    st.header("✨ Modules 2 & 3: Spatial Preprocessing, Contrast Enhancement & Filtering")
-    st.markdown("Test and compare point transformations, histogram equalization, CLAHE, spatial filtering, and sharpening on bio-imaging samples.")
+elif menu_choice == "4. Topic 2: Color Space Conversions & Preprocessing":
+    st.header("🎨 Topic 2: Color Space Transformations, Resizing & Normalization")
+    st.markdown("Explore classical color representations (RGB, Grayscale, HSV, CIE LAB, YCrCb), inspect constituent channel slices, test proportional aspect-ratio resizing, and normalize dynamic range.")
 
-    # Upload or sample image loader
-    uploaded_lab_file = st.file_uploader(
-        "Upload Image for Spatial Enhancement:",
-        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
-        key="enhancement_uploader"
-    )
+    # Image source selector: Upload or pick from QBI dataset
+    source_mode = st.radio("Choose Image Source:", ["Pick from QBI Dataset", "Upload Custom Image"], horizontal=True)
 
-    if uploaded_lab_file is not None:
-        try:
-            raw_img, meta = load_image(uploaded_lab_file)
+    input_img = None
+    img_name = ""
 
-            # Controls layout: 2 columns
-            col_ctrl, col_view = st.columns([1, 2])
-
-            with col_ctrl:
-                st.subheader("⚙️ Processing Controls")
-
-                # Operation Selector
-                op_mode = st.selectbox(
-                    "Select Enhancement Operation:",
-                    [
-                        "Global Histogram Equalization (HE)",
-                        "Contrast Limited Adaptive HE (CLAHE)",
-                        "Brightness & Contrast Linear Adjustment",
-                        "Power-Law (Gamma) Correction",
-                        "Spatial Denoising Filter (Gaussian / Median / Bilateral)",
-                        "Unsharp Masking Sharpening",
-                        "Color Space Conversion"
-                    ]
-                )
-
-                processed_img = raw_img.copy()
-                op_description = ""
-
-                if op_mode == "Global Histogram Equalization (HE)":
-                    op_description = "Stretches global dynamic range by linearizing the Cumulative Distribution Function (CDF). Notice potential noise amplification in uniform backgrounds."
-                    processed_img = equalize_histogram(raw_img)
-
-                elif op_mode == "Contrast Limited Adaptive HE (CLAHE)":
-                    op_description = "Divides the image into contextual tiles, clips local histograms to prevent noise saturation, and interpolates across tile boundaries."
-                    clip_val = st.slider("CLAHE Clip Limit", min_value=1.0, max_value=8.0, value=2.5, step=0.5)
-                    grid_sz = st.select_slider("Tile Grid Size", options=[4, 8, 16, 32], value=8)
-                    processed_img = apply_clahe(raw_img, clip_limit=clip_val, tile_grid_size=(grid_sz, grid_sz))
-
-                elif op_mode == "Brightness & Contrast Linear Adjustment":
-                    op_description = "Applies g(x, y) = alpha * f(x, y) + beta. Alpha scales contrast; beta shifts brightness."
-                    alpha_val = st.slider("Contrast Multiplier (Alpha)", min_value=0.2, max_value=3.0, value=1.2, step=0.1)
-                    beta_val = st.slider("Brightness Offset (Beta)", min_value=-100, max_value=100, value=10, step=5)
-                    processed_img = adjust_brightness_contrast(raw_img, alpha=alpha_val, beta=beta_val)
-
-                elif op_mode == "Power-Law (Gamma) Correction":
-                    op_description = "Applies s = 255 * (r / 255)^gamma. Gamma < 1.0 expands dark shadow regions; Gamma > 1.0 compresses highlights."
-                    gamma_val = st.slider("Gamma Exponent", min_value=0.1, max_value=3.0, value=0.6, step=0.1)
-                    processed_img = apply_gamma_correction(raw_img, gamma=gamma_val)
-
-                elif op_mode == "Spatial Denoising Filter (Gaussian / Median / Bilateral)":
-                    ftype = st.selectbox("Filter Algorithm:", ["Gaussian", "Median", "Bilateral", "Box"])
-                    k_sz = st.select_slider("Kernel Size (Odd)", options=[3, 5, 7, 9, 11], value=5)
-                    if ftype.lower() == "gaussian":
-                        sig = st.slider("Gaussian Sigma", min_value=0.5, max_value=5.0, value=1.5, step=0.5)
-                        processed_img = apply_spatial_filter(raw_img, filter_type="gaussian", kernel_size=k_sz, sigma=sig)
-                    elif ftype.lower() == "median":
-                        processed_img = apply_spatial_filter(raw_img, filter_type="median", kernel_size=k_sz)
-                    elif ftype.lower() == "bilateral":
-                        st.caption("Bilateral filtering combines geometric distance and photometric range similarity for edge preservation.")
-                        d_val = st.slider("Neighborhood Diameter (d)", min_value=3, max_value=15, value=9, step=2)
-                        s_color = st.slider("Sigma Color (Intensity Distance)", min_value=10.0, max_value=150.0, value=75.0, step=5.0)
-                        s_space = st.slider("Sigma Space (Coordinate Distance)", min_value=10.0, max_value=150.0, value=75.0, step=5.0)
-                        processed_img = apply_spatial_filter(
-                            raw_img, filter_type="bilateral", d=d_val, sigma_color=s_color, sigma_space=s_space
-                        )
-                    else:
-                        processed_img = apply_spatial_filter(raw_img, filter_type="box", kernel_size=k_sz)
-
-                elif op_mode == "Unsharp Masking Sharpening":
-                    op_description = "Calculates high-frequency spatial mask [f(x, y) - f_blurred(x, y)] and scales it by a boost factor to sharpen boundaries."
-                    k_sz = st.select_slider("Blur Kernel Size", options=[3, 5, 7, 9], value=5)
-                    boost = st.slider("Sharpening Boost (Amount)", min_value=0.5, max_value=4.0, value=1.8, step=0.2)
-                    thresh = st.slider("Noise Suppression Threshold", min_value=0, max_value=25, value=3, step=1)
-                    processed_img = apply_unsharp_mask(raw_img, kernel_size=k_sz, amount=boost, threshold=thresh)
-
-                elif op_mode == "Color Space Conversion":
-                    target_space = st.selectbox("Target Color Space:", ["GRAY", "HSV", "LAB", "YCRCB"])
-                    converted = convert_color_space(raw_img, target_space)
-                    processed_img = converted
-
-                st.info(op_description)
-
-            with col_view:
-                st.subheader("🖼️ Comparative Viewport")
-                fig_cmp = create_side_by_side_comparison(
-                    raw_img,
-                    processed_img,
-                    title_orig=f"Original ({meta['width']}x{meta['height']})",
-                    title_proc=f"Enhanced: {op_mode}"
-                )
-                st.pyplot(fig_cmp)
-                plt.close(fig_cmp)
-
-                st.subheader("📊 Dynamic Range & Histogram Comparison")
-                fig_hist_cmp = plot_histogram_comparison(raw_img, processed_img)
-                st.pyplot(fig_hist_cmp)
-                plt.close(fig_hist_cmp)
-
-        except Exception as e:
-            st.error(f"Processing Error: {e}")
+    if source_mode == "Pick from QBI Dataset":
+        inventory = scan_dataset_inventory(RAW_DATA_DIR)
+        if inventory["files"]:
+            sel_name = st.selectbox("Select Specimen:", [f["name"] for f in inventory["files"]])
+            input_img, _ = load_image(RAW_DATA_DIR / sel_name)
+            img_name = sel_name
+        else:
+            st.warning("No dataset files found.")
     else:
-        st.info("👆 Please upload an image above to begin testing spatial enhancement and filtering.")
+        uploaded_prep_file = st.file_uploader("Upload Image:", type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"])
+        if uploaded_prep_file:
+            input_img, _ = load_image(uploaded_prep_file)
+            img_name = uploaded_prep_file.name
 
-# ==============================================================================
-# TAB 5: FREQUENCY DOMAIN ANALYSIS & FILTERING LABORATORY
-# ==============================================================================
-elif menu_choice == "5. Frequency Domain Analysis (W3)":
-    st.header("🌐 Module 4: 2D-FFT Spectral Analysis & Frequency Domain Filtering")
-    st.markdown("Analyze 2D Discrete Fourier Transforms, design frequency-domain filter transfer functions (Ideal, Butterworth, Gaussian), study Gibbs ringing phenomenon, and explore 2D Discrete Wavelet multi-resolution decomposition.")
+    if input_img is not None:
+        prep_tab1, prep_tab2, prep_tab3 = st.tabs([
+            "1. Color Space Transformations & Channel Decomposition",
+            "2. Proportional Aspect-Ratio Resizing",
+            "3. Dynamic Range Normalization"
+        ])
 
-    uploaded_freq_file = st.file_uploader(
-        "Upload Image for Frequency Analysis:",
-        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
-        key="freq_uploader"
-    )
+        # ----------------------------------------------------------------------
+        # SUB-TAB 1: COLOR SPACES & CHANNEL DECOMPOSITION
+        # ----------------------------------------------------------------------
+        with prep_tab1:
+            st.subheader("Color Space Conversions")
+            c_space = st.selectbox(
+                "Target Color Representation:",
+                ["Grayscale (Luminance Y)", "HSV (Hue, Saturation, Value)", "CIE LAB (L*, a*, b*)", "YCrCb (Luma, Chroma)"]
+            )
 
-    if uploaded_freq_file is not None:
-        try:
-            raw_img, meta = load_image(uploaded_freq_file, as_gray=True)
+            space_code = "GRAY"
+            if "HSV" in c_space:
+                space_code = "HSV"
+            elif "LAB" in c_space:
+                space_code = "LAB"
+            elif "YCrCb" in c_space:
+                space_code = "YCRCB"
 
-            subtab1, subtab2, subtab3 = st.tabs([
-                "1. 2D-FFT Spectrum & Filtering Pipeline",
-                "2. Gibbs Ringing & Filter Comparison",
-                "3. 2D Haar Wavelet Decomposition (DWT)"
-            ])
+            converted = convert_color_space(input_img, space_code)
+            channels = decompose_channels(input_img, space_code)
 
-            # ------------------------------------------------------------------
-            # SUBTAB 1: 2D-FFT Spectrum & Filtering Pipeline
-            # ------------------------------------------------------------------
-            with subtab1:
-                st.subheader("Interactive 2D Frequency Domain Filtering Pipeline")
-                f_shift, mag_spec, phase_spec = compute_2d_fft(raw_img)
+            c_before, c_after = st.columns(2)
+            with c_before:
+                st.markdown("**Original RGB Input:**")
+                st.image(input_img, use_container_width=True)
 
-                fcol1, fcol2, fcol3 = st.columns(3)
-                with fcol1:
-                    filter_family = st.selectbox("Filter Transfer Function:", ["Gaussian", "Butterworth", "Ideal"])
-                with fcol2:
-                    pass_direction = st.selectbox("Filter Pass Type:", ["Low-Pass (Smoothing)", "High-Pass (Edge Isolation)"])
-                with fcol3:
-                    max_dim = min(raw_img.shape) // 2
-                    cutoff_d0 = st.slider("Cutoff Radius D₀ (px):", min_value=5, max_value=max(30, max_dim), value=30, step=5)
-
-                bw_order = 2
-                if filter_family == "Butterworth":
-                    bw_order = st.slider("Butterworth Order (n):", min_value=1, max_value=8, value=2, step=1)
-
-                ptype = "low" if "Low-Pass" in pass_direction else "high"
-                h_filter = create_frequency_filter(
-                    raw_img.shape,
-                    filter_type=filter_family.lower(),
-                    pass_type=ptype,
-                    cutoff=cutoff_d0,
-                    order=bw_order
-                )
-
-                g_shift, filtered_mag = apply_frequency_filter(f_shift, h_filter)
-                reconstructed_img = reconstruct_idft(g_shift)
-
-                # 5-Stage Visualizer
-                st.markdown("**Complete 5-Stage Frequency Domain Transformation Pipeline:**")
-                fig_pipeline = plot_frequency_filtering_pipeline(
-                    raw_img,
-                    mag_spec,
-                    h_filter,
-                    filtered_mag,
-                    reconstructed_img,
-                    filter_label=f"{filter_family} {ptype.upper()}"
-                )
-                st.pyplot(fig_pipeline)
-                plt.close(fig_pipeline)
-
-                # Mathematical formula callout
-                if filter_family == "Gaussian":
-                    st.latex(r"H_{\text{GLPF}}(u, v) = \exp\left(-\frac{D^2(u, v)}{2D_0^2}\right), \quad H_{\text{GHPF}}(u, v) = 1 - H_{\text{GLPF}}(u, v)")
-                elif filter_family == "Butterworth":
-                    st.latex(r"H_{\text{BLPF}}(u, v) = \frac{1}{1 + \left[\frac{D(u, v)}{D_0}\right]^{2n}}, \quad H_{\text{BHPF}}(u, v) = \frac{1}{1 + \left[\frac{D_0}{D(u, v)}\right]^{2n}}")
+            with c_after:
+                st.markdown(f"**Converted ({space_code}):**")
+                if converted.ndim == 2:
+                    st.image(converted, caption="Grayscale Luminance Output", use_container_width=True, clamp=True)
                 else:
-                    st.latex(r"H_{\text{ILPF}}(u, v) = \begin{cases} 1 & D(u, v) \le D_0 \\ 0 & D(u, v) > D_0 \end{cases}, \quad H_{\text{IHPF}}(u, v) = 1 - H_{\text{ILPF}}(u, v)")
+                    st.image(converted, caption=f"{space_code} Representation", use_container_width=True)
 
-                with st.expander("🔬 View Phase Spectrum [-π to +π rad]"):
-                    fig_phase = plot_frequency_spectrum(mag_spec, phase_spectrum=phase_spec)
-                    st.pyplot(fig_phase)
-                    plt.close(fig_phase)
+            # Mathematical Formula Callout
+            if space_code == "GRAY":
+                st.latex(r"Y = 0.299 \cdot R + 0.587 \cdot G + 0.114 \cdot B")
+                st.caption("ITU-R BT.601 standard weights human eye sensitivity (green > red > blue).")
+            elif space_code == "HSV":
+                st.latex(r"V = \max(R, G, B), \quad S = \frac{V - \min(R, G, B)}{V}, \quad H \in [0^\circ, 360^\circ]")
+                st.caption("Separates chromatic purity from intensity brightness.")
+            elif space_code == "LAB":
+                st.latex(r"L^* = 116 f(Y/Y_n) - 16, \quad a^* = 500 [f(X/X_n) - f(Y/Y_n)], \quad b^* = 200 [f(Y/Y_n) - f(Z/Z_n)]")
+                st.caption("Perceptually uniform space designed to approximate human color vision.")
+            elif space_code == "YCRCB":
+                st.latex(r"Y = 0.299R + 0.587G + 0.114B, \quad C_r = (R - Y) \cdot 0.713 + 128, \quad C_b = (B - Y) \cdot 0.564 + 128")
+                st.caption("Standard digital broadcasting and JPEG compression format.")
 
-            # ------------------------------------------------------------------
-            # SUBTAB 2: Gibbs Ringing & Filter Comparison
-            # ------------------------------------------------------------------
-            with subtab2:
-                st.subheader("Gibbs Phenomenon & Ringing Artifact Analysis")
-                st.markdown("""
-                When an Ideal Low-Pass Filter abruptly truncates frequency components, its spatial impulse response is a 2D sinc function, which exhibits concentric ripple sidelobes (Gibbs ringing).
-                A Gaussian filter, in contrast, has a Fourier transform that is also Gaussian, producing **zero spatial ringing**.
-                """)
+            st.divider()
+            st.subheader("Constituent Channel Decomposition")
+            st.markdown("Inspect individual spectral/perceptual channels as standalone 2D intensity maps:")
 
-                ring_cutoff = st.slider("Comparison Cutoff D₀ (px):", min_value=10, max_value=80, value=25, step=5, key="ring_cutoff")
-                ringing_results = analyze_ringing_artifacts(raw_img, cutoff=ring_cutoff)
+            ch_cols = st.columns(len(channels))
+            for i, (ch_name, ch_arr) in enumerate(channels.items()):
+                with ch_cols[i]:
+                    st.markdown(f"**{ch_name}**")
+                    st.image(ch_arr, caption=f"Range: [{ch_arr.min()}, {ch_arr.max()}]", use_container_width=True, clamp=True)
 
-                c_id, c_bw, c_ga = st.columns(3)
-                with c_id:
-                    st.markdown("### 1. Ideal LPF")
-                    st.image(ringing_results["ideal"]["reconstructed"], caption=f"MSE: {ringing_results['ideal']['mse_to_original']}", use_container_width=True)
-                    st.warning(ringing_results["ideal"]["ringing_assessment"])
+        # ----------------------------------------------------------------------
+        # SUB-TAB 2: PROPORTIONAL RESIZING
+        # ----------------------------------------------------------------------
+        with prep_tab2:
+            st.subheader("Aspect-Ratio Preserving Resizing")
+            r_col1, r_col2 = st.columns(2)
 
-                with c_bw:
-                    st.markdown("### 2. Butterworth LPF (n=2)")
-                    st.image(ringing_results["butterworth"]["reconstructed"], caption=f"MSE: {ringing_results['butterworth']['mse_to_original']}", use_container_width=True)
-                    st.info(ringing_results["butterworth"]["ringing_assessment"])
+            with r_col1:
+                orig_h, orig_w = input_img.shape[:2]
+                st.markdown(f"**Current Dimensions:** `{orig_w} × {orig_h} px` (Aspect Ratio: `{orig_w/orig_h:.2f}`)")
 
-                with c_ga:
-                    st.markdown("### 3. Gaussian LPF")
-                    st.image(ringing_results["gaussian"]["reconstructed"], caption=f"MSE: {ringing_results['gaussian']['mse_to_original']}", use_container_width=True)
-                    st.success(ringing_results["gaussian"]["ringing_assessment"])
+                scale_preset = st.select_slider("Proportional Scale Factor:", options=[0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0], value=0.5)
+                interp_choice = st.selectbox("Interpolation Algorithm:", ["Bilinear (Smooth)", "Bicubic (High Quality)", "Nearest Neighbor (Fast)"])
 
-            # ------------------------------------------------------------------
-            # SUBTAB 3: 2D Haar Wavelet Decomposition (DWT)
-            # ------------------------------------------------------------------
-            with subtab3:
-                st.subheader("2D Discrete Haar Wavelet Transform (DWT)")
-                st.markdown("Decomposes spatial image data into four multi-resolution subbands: Approximation (LL), Horizontal Details (LH), Vertical Details (HL), and Diagonal Details (HH).")
+                interp_key = "bilinear"
+                if "Bicubic" in interp_choice:
+                    interp_key = "bicubic"
+                elif "Nearest" in interp_choice:
+                    interp_key = "nearest"
 
-                wavelet_res = haar_wavelet_decompose_2d(raw_img)
+                target_w = int(round(orig_w * scale_preset))
+                target_h = int(round(orig_h * scale_preset))
 
-                m_approx, m_det = st.columns(2)
-                with m_approx:
-                    st.metric("Approximation Energy (LL)", f"{wavelet_res['energy_approximation_pct']}%", "Majority of Image Information")
-                with m_det:
-                    st.metric("Detail Subbands Energy (LH+HL+HH)", f"{wavelet_res['energy_details_pct']}%", "High-frequency Edges & Textures")
+                resized_img = resize_image(input_img, (target_w, target_h), preserve_aspect_ratio=True, interpolation=interp_key)
+                st.success(f"Resized to: `{resized_img.shape[1]} × {resized_img.shape[0]} px`")
 
-                fig_wavelet = plot_wavelet_subbands(wavelet_res)
-                st.pyplot(fig_wavelet)
-                plt.close(fig_wavelet)
+            with r_col2:
+                st.markdown("**Resized Output:**")
+                st.image(resized_img, caption=f"{resized_img.shape[1]}x{resized_img.shape[0]} ({interp_key})", use_container_width=True)
 
-        except Exception as e:
-            st.error(f"Frequency Analysis Error: {e}")
+        # ----------------------------------------------------------------------
+        # SUB-TAB 3: DYNAMIC RANGE NORMALIZATION
+        # ----------------------------------------------------------------------
+        with prep_tab3:
+            st.subheader("Pixel Dynamic Range Normalization")
+            norm_method = st.radio("Normalization Technique:", ["Min-Max Normalization [0, 255]", "Z-Score Normalization (Standardization)"])
+
+            n_key = "minmax" if "Min-Max" in norm_method else "zscore"
+            normalized = normalize_dynamic_range(input_img, method=n_key)
+
+            ncol1, ncol2 = st.columns(2)
+            with ncol1:
+                st.markdown("**Original Dynamic Range:**")
+                st.metric("Min Intensity", f"{input_img.min()}")
+                st.metric("Max Intensity", f"{input_img.max()}")
+                st.metric("Mean ± Std", f"{input_img.mean():.2f} ± {input_img.std():.2f}")
+
+            with ncol2:
+                st.markdown("**Normalized Statistics:**")
+                st.metric("Min Intensity", f"{normalized.min():.2f}")
+                st.metric("Max Intensity", f"{normalized.max():.2f}")
+                st.metric("Mean ± Std", f"{normalized.mean():.2f} ± {normalized.std():.2f}")
+
     else:
-        st.info("👆 Please upload an image above to begin frequency domain analysis and wavelet decomposition.")
+        st.info("👆 Please pick or upload an image to start Topic 2 preprocessing.")
 
-elif menu_choice == "6. Segmentation & Morphology (W4)":
-    st.header("Module 5: Segmentation and Mathematical Morphology")
-    st.info("Scheduled for Week 4 (28 Nov–04 Dec 2026).")
+# ==============================================================================
+# TAB 5: LOCKED UPCOMING WEEKS
+# ==============================================================================
+elif menu_choice == "5. 🔒 Upcoming Weeks (Locked)":
+    st.header("🔒 Project Governance & Upcoming Milestone Roadmap")
+    st.info("To maintain disciplined engineering and review gates, upcoming modules are scheduled and locked.")
+
     st.markdown("""
-    **Upcoming Modules:**
-    - Global & Otsu's optimal thresholding
-    - Sobel Gradient, Scharr, and Canny Edge Detection
-    - Mathematical Morphology: Erosion, Dilation, Opening, Closing, Morphological Gradient
-    - Watershed region segmentation with distance transform markers
+    > 💬 **How to unlock Week 02:**  
+    > Simply say: **"complete next week"** or **"next"** when you are ready to implement Week 02 topics!
     """)
 
-elif menu_choice == "7. Feature Extraction & Analytics (W5)":
-    st.header("Module 6 & 7: Feature Extraction & Intelligent Analytics")
-    st.info("Scheduled for Week 5 (05–11 Dec 2026) for Review 3.")
-    st.markdown("""
-    **Upcoming Modules:**
-    - First to fourth order intensity moments (mean, variance, skewness, kurtosis, entropy)
-    - Gray-Level Co-occurrence Matrix (GLCM) texture descriptors (contrast, energy, homogeneity)
-    - Shape descriptors and Hu Invariant Moments
-    - Scoped bio-imaging degradation classifier with Scikit-learn
-    """)
+    st.divider()
 
-elif menu_choice == "8. Evaluation & Review Gates":
-    st.header("Module 8: Evaluation Benchmarks and Review Packages")
-    st.info("Review 1 Scheduled: 13 Nov 2026 | Hard Deadline: 24 Dec 2026")
-    
-    st.subheader("Compulsory Review Package Deliverables")
-    colA, colB = st.columns(2)
-    with colA:
-        st.markdown("""
-        **Review 1 (13 Nov 2026 - 5 Marks):**
-        - Formal Proposal Document
-        - QBI Dataset Card (`docs/DATASET_CARD.md`)
-        - Repository Blueprint & Traceability Matrix
-        - Acquisition & Explorer Working Demo
-        - Presentation Slides (`reports/weekly_reviews/Review_1_Slides.md`)
-        """)
-        st.markdown("""
-        **Review 2 (27 Nov 2026 - 5 Marks):**
-        - Core DIP Implementation (Spatial & Frequency)
-        - Unit Tests & Interim Report Draft
-        - Comparative Denoising & Equalization Output
-        """)
-    with colB:
-        st.markdown("""
-        **Review 3 (11 Dec 2026 - 5 Marks):**
-        - Integrated Streamlit Pipeline
-        - Segmentation & Feature Extraction Tables
-        - Intelligent Analytics Quality Module
-        """)
-        st.markdown("""
-        **Review 4 (18 Dec 2026 - 5 Marks):**
-        - Final Demonstration & Viva Readiness
-        - Evaluation on Unseen Images (PSNR/SSIM/Sharpness)
-        - Final Academic Report & Technical Explanation
-        """)
+    st.markdown("""
+    ### 📅 Weekly Implementation Schedule
+
+    - **Week 01: Image Acquisition & Preprocessing**  
+      `Status:` <span class="review-badge">Active & Completed</span>  
+      *Topic 1:* Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction, QBI dataset inventory scanner.  
+      *Topic 2:* Color space conversions (RGB $\leftrightarrow$ Gray, HSV, LAB, YCrCb), channel decomposition, aspect-ratio resizing, dynamic range normalization.
+
+    - **Week 02: Spatial Filtering & Contrast Enhancement**  
+      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
+      *Topic 1:* Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking sharpening.  
+      *Topic 2:* Global Histogram Equalization (HE) and Contrast Limited Adaptive Histogram Equalization (CLAHE).
+
+    - **Week 03: Frequency Domain Analysis & Wavelets**  
+      `Status:` <span class="locked-badge">Locked</span>  
+      *Topic 1:* 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low-pass and high-pass filtering.  
+      *Topic 2:* Gibbs ringing artifact benchmarking & 2D Haar Discrete Wavelet Transform (DWT).
+
+    - **Week 04: Image Segmentation & Morphology**  
+      `Status:` <span class="locked-badge">Locked</span>  
+      *Topic 1:* Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny edge detection.  
+      *Topic 2:* Mathematical morphology (Erosion, Dilation, Morphological Opening & Closing with elliptical kernels).
+
+    - **Week 05: Feature Extraction, Intelligent Analytics & Viva Defense**  
+      `Status:` <span class="locked-badge">Locked</span>  
+      *Topic 1:* Morphometric contour features, color moment statistics, Gray-Level Co-occurrence Matrix (GLCM) texture.  
+      *Topic 2:* Scoped bio-imaging degradation classifier, quantitative evaluation metrics, and final viva review pack.
+    """, unsafe_allow_html=True)

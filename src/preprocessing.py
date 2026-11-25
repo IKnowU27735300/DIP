@@ -138,3 +138,57 @@ def normalize_dynamic_range(
 
     else:
         raise ValueError(f"Unknown normalization method: {method}")
+
+
+def decompose_channels(image: np.ndarray, color_space: str = "RGB") -> dict:
+    """
+    Decomposes an image into its individual constituent channels as 2D intensity maps.
+
+    Args:
+        image: Source image array.
+        color_space: Color space ('RGB', 'GRAY', 'HSV', 'LAB', 'YCRCB').
+
+    Returns:
+        Dictionary mapping channel names to 2D uint8 NumPy arrays.
+    """
+    space = color_space.upper().strip()
+    converted = convert_color_space(image, space)
+
+    if converted.ndim == 2:
+        return {"Luminance (Y)": converted}
+
+    ch1 = converted[:, :, 0]
+    ch2 = converted[:, :, 1]
+    ch3 = converted[:, :, 2]
+
+    if space == "RGB":
+        return {
+            "R (Red Channel)": ch1,
+            "G (Green Channel)": ch2,
+            "B (Blue Channel)": ch3
+        }
+    elif space == "HSV":
+        return {
+            "H (Hue - Angular Tint 0-179)": ch1,
+            "S (Saturation - Purity 0-255)": ch2,
+            "V (Value - Brightness 0-255)": ch3
+        }
+    elif space == "LAB":
+        return {
+            "L* (Lightness 0-255)": ch1,
+            "a* (Green to Red Chrominance)": ch2,
+            "b* (Blue to Yellow Chrominance)": ch3
+        }
+    elif space == "YCRCB":
+        return {
+            "Y (Luma / Brightness)": ch1,
+            "Cr (Chroma Red Difference)": ch2,
+            "Cb (Chroma Blue Difference)": ch3
+        }
+    else:
+        return {
+            "Channel 1": ch1,
+            "Channel 2": ch2,
+            "Channel 3": ch3
+        }
+

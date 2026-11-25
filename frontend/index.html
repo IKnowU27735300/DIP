@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioScan AI — Week 01 DIP Pipeline (Anish Inamadar)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="logo-badge">🔬</div>
+      <div>
+        <h1>BioScan AI <span class="tag">DSC4019</span></h1>
+        <p class="subtitle">AI-Based Intelligent Image Processing and Analysis System | Week 01 Scope</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="meta-item">
+        <span class="meta-label">Candidate</span>
+        <span class="meta-val">Anish Inamadar</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Submission Target</span>
+        <span class="meta-val highlight">22 Dec 2026</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Active Milestone</span>
+        <span class="meta-val" style="color: #34d399;">Week 01 Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="app-layout">
+    <!-- SIDEBAR CONTROLS -->
+    <aside class="sidebar">
+      <!-- NAVIGATION TABS -->
+      <div class="nav-section">
+        <label class="section-title">WEEK 01 MODULES</label>
+        <div class="tab-btn-group">
+          <button class="tab-btn active" data-tab="tab-dataset">📁 1. QBI Dataset Explorer</button>
+          <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation</button>
+          <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing</button>
+          <button class="tab-btn" data-tab="tab-locked">🔒 4. Upcoming Weeks (Locked)</button>
+        </div>
+      </div>
+
+      <!-- ACTIVE IMAGE INGESTION / SELECTOR -->
+      <div class="control-box">
+        <label class="section-title">SPECIMEN SELECTOR</label>
+        <div class="upload-area" id="dropArea">
+          <div class="upload-icon">📤</div>
+          <p>Drag & Drop Image or <span class="browse-link">Browse</span></p>
+          <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp" hidden>
+        </div>
+        <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+          Max limit: 50MB. Supported: PNG, JPG, TIFF, BMP.
+        </p>
+
+        <div class="sample-picker">
+          <span class="picker-label">Or Pick a QBI Dataset Specimen:</span>
+          <div class="specimen-tags" id="specimenList">
+            <button class="specimen-chip loading">Scanning dataset/raw...</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE CONTROLS (WEEK 01 ONLY) -->
+      <div class="control-box">
+        <!-- 1. DATASET EXPLORER CONTROLS -->
+        <div id="datasetControls" class="module-controls">
+          <label class="section-title">TOPIC 1: DATASET INSPECTION</label>
+          <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.8rem;">
+            Explore the Quantitative Bio-Imaging (QBI) microscopy repository. Inspect pixel data, formats, and channel distributions.
+          </p>
+          <button class="action-btn secondary" id="refreshInventoryBtn">🔄 Re-scan Dataset Inventory</button>
+        </div>
+
+        <!-- 2. INGESTION & VALIDATION CONTROLS -->
+        <div id="ingestionControls" class="module-controls hidden">
+          <label class="section-title">TOPIC 1: INGESTION CONTROLS</label>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="ingestAsGray"> Force Grayscale Ingestion (Y channel)
+            </label>
+          </div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Enforces file extension validation, checks for 50MB size ceiling, and handles corrupted headers gracefully with custom DIP exception handling.
+          </p>
+        </div>
+
+        <!-- 3. COLOR SPACE & PREPROCESSING CONTROLS -->
+        <div id="prepControls" class="module-controls hidden">
+          <label class="section-title">TOPIC 2: PREPROCESSING STUDIO</label>
+
+          <div class="form-group">
+            <label for="prepMode">Select Operation:</label>
+            <select id="prepMode">
+              <option value="colorspace">Color Space Transformation (RGB / HSV / LAB / YCrCb / Gray)</option>
+              <option value="resize">Proportional Aspect-Ratio Resizing</option>
+              <option value="normalize">Pixel Dynamic Range Normalization</option>
+            </select>
+          </div>
+
+          <!-- SUB-PANEL: COLOR SPACE -->
+          <div id="panel-colorspace" class="param-subgroup">
+            <div class="form-group">
+              <label for="targetColorSpace">Target Color Space:</label>
+              <select id="targetColorSpace">
+                <option value="GRAY">Grayscale (Luminance Y = 0.299R + 0.587G + 0.114B)</option>
+                <option value="HSV">HSV (Hue, Saturation, Value)</option>
+                <option value="LAB">CIE LAB (Lightness L*, Chrominance a*, b*)</option>
+                <option value="YCRCB">YCrCb (Luma Y, Chroma Red Cr, Chroma Blue Cb)</option>
+                <option value="RGB">RGB (Red, Green, Blue)</option>
+              </select>
+            </div>
+            <div id="formulaExplanation" style="font-size: 0.75rem; color: #60a5fa; margin-top: 4px; font-family: var(--font-mono);">
+              ITU-R BT.601 standard luminance decoupling
+            </div>
+          </div>
+
+          <!-- SUB-PANEL: RESIZING -->
+          <div id="panel-resize" class="param-subgroup hidden">
+            <div class="form-group">
+              <label for="resizeScale">Preset Scale Factor:</label>
+              <select id="resizeScale">
+                <option value="0.5">50% Downsample</option>
+                <option value="0.75">75% Downsample</option>
+                <option value="1.0" selected>100% Original</option>
+                <option value="1.5">150% Upsample</option>
+                <option value="2.0">200% Upsample</option>
+                <option value="custom">Custom Dimensions (WxH)</option>
+              </select>
+            </div>
+
+            <div id="customResizeInputs" class="hidden">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span>Target Width</span>
+                  <span id="targetWVal">256 px</span>
+                </div>
+                <input type="range" id="targetW" min="64" max="1024" step="32" value="256">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span>Target Height</span>
+                  <span id="targetHVal">256 px</span>
+                </div>
+                <input type="range" id="targetH" min="64" max="1024" step="32" value="256">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>
+                <input type="checkbox" id="preserveAspect" checked> Preserve Aspect Ratio (Proportional)
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="interpMethod">Interpolation Algorithm:</label>
+              <select id="interpMethod">
+                <option value="bilinear">Bilinear Interpolation (Smooth)</option>
+                <option value="bicubic">Bicubic Interpolation (High Quality)</option>
+                <option value="nearest">Nearest Neighbor (Fast / Discrete)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL: NORMALIZATION -->
+          <div id="panel-normalize" class="param-subgroup hidden">
+            <div class="form-group">
+              <label for="normMethod">Normalization Method:</label>
+              <select id="normMethod">
+                <option value="minmax">Min-Max Dynamic Scaling [0, 255]</option>
+                <option value="zscore">Z-Score Normalization (Zero-Mean, Unit-Variance)</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="action-btn primary" id="applyPrepBtn">⚡ Apply Week 01 Operation</button>
+        </div>
+
+        <!-- 4. LOCKED WEEKS NOTICE -->
+        <div id="lockedControls" class="module-controls hidden">
+          <label class="section-title">PROJECT GOVERNANCE</label>
+          <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+            Subsequent project milestones (Weeks 02 to 05) are scheduled and locked.
+          </p>
+          <div class="unlock-callout" style="margin-top: 0.8rem;">
+            💬 Say <strong>"complete next week"</strong> or <strong>"next"</strong> to activate Week 02!
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN VIEWPORT & RESULTS -->
+    <main class="main-content">
+      <!-- HUD STATUS BAR -->
+      <section class="hud-bar">
+        <div class="hud-card">
+          <span class="hud-label">Specimen</span>
+          <span class="hud-val" id="hudName">None</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Resolution</span>
+          <span class="hud-val" id="hudRes">0 x 0 px</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Channels</span>
+          <span class="hud-val" id="hudChannels">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Dynamic Range</span>
+          <span class="hud-val" id="hudRange">[0, 0]</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Compute Latency</span>
+          <span class="hud-val highlight" id="hudLatency">0.0 ms</span>
+        </div>
+      </section>
+
+      <!-- ACTIVE WEEK 01 VIEW (SHOWN FOR TABS 1, 2, 3) -->
+      <div id="activeWeekView">
+        <!-- INTERACTIVE COMPARISON VIEWPORTS -->
+        <section class="viewport-section">
+          <div class="viewport-card">
+            <div class="viewport-header">
+              <h3>Interactive Split Comparison (Before vs. After)</h3>
+              <span class="badge" id="opBadge">Original Specimen</span>
+            </div>
+
+            <!-- COMPARISON SLIDER CONTAINER -->
+            <div class="comparison-container" id="comparisonWrapper">
+              <img id="imgBefore" src="" alt="Original Specimen">
+              <div class="img-after-wrapper" id="imgAfterWrapper">
+                <img id="imgAfter" src="" alt="Processed Specimen">
+              </div>
+              <div class="slider-handle" id="sliderHandle">
+                <div class="handle-line"></div>
+                <div class="handle-circle">↔</div>
+              </div>
+            </div>
+            <p class="slider-hint">Drag slider left/right to compare original microscopy with transformed output.</p>
+          </div>
+
+          <!-- INTENSITY HISTOGRAM CANVAS -->
+          <div class="viewport-card">
+            <div class="viewport-header">
+              <h3>Real-Time Pixel Intensity Histogram</h3>
+              <span class="badge">256 Bins</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="histCanvas" width="450" height="200"></canvas>
+            </div>
+            <div class="hist-legend">
+              <span class="legend-dot" style="background:#4a90e2"></span> Intensity Distribution [0 - 255]
+            </div>
+          </div>
+        </section>
+
+        <!-- CHANNEL DECOMPOSITION SECTION (FOR COLOR SPACES) -->
+        <section class="viewport-card full-width hidden" id="channelDecompSection" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>Constituent Color Channels Decomposition</h3>
+            <span class="badge" id="decompBadge">3 Channels</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem;">
+            Individual channel intensity slices displayed as 2D spatial maps.
+          </p>
+          <div class="channels-grid" id="channelsGrid">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+        <!-- METADATA BREAKDOWN TABLE -->
+        <section class="viewport-card full-width" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>Detailed Specimen Metadata & Validation Metrics</h3>
+            <span class="badge">ISO/DIP Standard</span>
+          </div>
+          <table class="meta-table">
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Extracted Value</th>
+                <th>Academic Significance</th>
+              </tr>
+            </thead>
+            <tbody id="metaTableBody">
+              <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No image loaded.</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- LOCKED WEEKS ROADMAP VIEW (SHOWN ONLY FOR TAB 4) -->
+      <div id="lockedWeeksView" class="hidden">
+        <section class="viewport-card full-width">
+          <div class="viewport-header">
+            <h3>Project Milestones & Implementation Schedule</h3>
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">Submission: 22 Dec 2026</span>
+          </div>
+
+          <div class="unlock-callout" style="margin-top: 1rem;">
+            ℹ️ <strong>Current Rule:</strong> Only <strong>Week 01</strong> is active in the project. Other weeks are ready in the pipeline and will be unlocked one-by-one whenever you instruct: <strong>"complete next week"</strong>.
+          </div>
+
+          <div class="locked-roadmap">
+            <!-- WEEK 01 -->
+            <div class="roadmap-card active">
+              <div class="roadmap-info">
+                <h4>✅ Week 01: Image Acquisition & Preprocessing</h4>
+                <p><strong>Topic 1:</strong> Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction.<br>
+                   <strong>Topic 2:</strong> Color space conversions (RGB $\leftrightarrow$ Gray/HSV/LAB/YCrCb), proportional aspect-ratio resizing, dynamic range normalization.</p>
+              </div>
+              <span class="status-pill done">Active & Completed</span>
+            </div>
+
+            <!-- WEEK 02 -->
+            <div class="roadmap-card locked">
+              <div class="roadmap-info">
+                <h4>🔒 Week 02: Spatial Filtering & Contrast Enhancement</h4>
+                <p><strong>Topic 1:</strong> Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking.<br>
+                   <strong>Topic 2:</strong> Global Histogram Equalization (HE) and Contrast Limited Adaptive Histogram Equalization (CLAHE).</p>
+              </div>
+              <span class="status-pill locked">Locked</span>
+            </div>
+
+            <!-- WEEK 03 -->
+            <div class="roadmap-card locked">
+              <div class="roadmap-info">
+                <h4>🔒 Week 03: Frequency Domain Analysis & Wavelets</h4>
+                <p><strong>Topic 1:</strong> 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low/high-pass filtering.<br>
+                   <strong>Topic 2:</strong> Gibbs ringing artifact benchmarking & 2D Haar Discrete Wavelet Transform (DWT).</p>
+              </div>
+              <span class="status-pill locked">Locked</span>
+            </div>
+
+            <!-- WEEK 04 -->
+            <div class="roadmap-card locked">
+              <div class="roadmap-info">
+                <h4>🔒 Week 04: Image Segmentation & Morphology</h4>
+                <p><strong>Topic 1:</strong> Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny edge detection.<br>
+                   <strong>Topic 2:</strong> Mathematical morphology (Erosion, Dilation, Morphological Opening & Closing with elliptical kernels).</p>
+              </div>
+              <span class="status-pill locked">Locked</span>
+            </div>
+
+            <!-- WEEK 05 -->
+            <div class="roadmap-card locked">
+              <div class="roadmap-info">
+                <h4>🔒 Week 05: Feature Extraction, Intelligent Analytics & Viva Defense</h4>
+                <p><strong>Topic 1:</strong> Morphometric contour features, color moment statistics, Gray-Level Co-occurrence Matrix (GLCM) texture.<br>
+                   <strong>Topic 2:</strong> Scoped biomedical quality classifier baseline, quantitative evaluation metrics, and final viva review pack.</p>
+              </div>
+              <span class="status-pill locked">Locked</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
