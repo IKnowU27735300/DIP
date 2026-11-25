@@ -1,0 +1,26 @@
+# Git
+.git
+.gitignore
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Testing & ide
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+*.log
+
+# Large temporary scratch files
+.user_uploaded/
+scratch/

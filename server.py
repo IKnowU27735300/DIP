@@ -389,8 +389,10 @@ def process_segmentation():
 
 
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
     print("=" * 60)
     print("Starting DIP Web Server (Flask + HTML/CSS/JS Frontend)")
-    print("Open your browser at: http://localhost:5000")
+    print(f"Open your browser at: http://localhost:{port}")
     print("=" * 60)
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=False)
+
