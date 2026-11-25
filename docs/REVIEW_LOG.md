@@ -30,16 +30,20 @@
 
 ## Review 2: Core DIP Implementation (Spatial & Frequency Domains)
 - **Scheduled Date:** 27 November 2026
-- **Status:** PLANNED
-- **Weightage:** 5 Marks
-- **Planned Deliverables:**
-  1. Spatial Enhancement: Color spaces, Global HE, CLAHE, Bilateral/NLM denoising, Unsharp Masking (`src/preprocessing.py`, `src/enhancement.py`).
-  2. Frequency Domain Analysis: 2D-FFT, low-pass/high-pass filters (Butterworth/Gaussian), IDFT reconstruction (`src/frequency_analysis.py`).
-  3. Interim Report Draft: `reports/interim_report/INTERIM_REPORT.md`.
-  4. Test Suite: Preprocessing, filtering, and frequency tests.
-  5. Review 2 Presentation Slides: `reports/weekly_reviews/Review_2_Core_DIP.md`.
-- **Marks Awarded:** [Pending / 5.0]
-- **Faculty Feedback & Action Items:** [To be recorded]
+- **Status:** **PREPARED FOR REVIEW** (Week 3 Milestone Completed)
+- **Weightage:** 5 Marks (Cumulative: 10 / 20 Marks)
+- **Key Deliverables Submitted:**
+  1. Spatial Enhancement: Color spaces, Global HE, CLAHE, Bilateral/NLM/Gaussian denoising, Unsharp Masking (`src/preprocessing.py`, `src/enhancement.py`).
+  2. Frequency Domain Analysis: 2D-FFT, centered log-magnitude and phase mapping, Ideal/Butterworth/Gaussian Low-Pass and High-Pass filtering, IDFT reconstruction, Gibbs ringing analysis, 2D Haar Wavelet DWT decomposition (`src/frequency_analysis.py`).
+  3. Interim Academic Report: `reports/interim_report/INTERIM_REPORT.md`.
+  4. Presentation Deck & Viva Script: `reports/weekly_reviews/Review_2_Core_DIP.md`.
+  5. Test Suite & Verification Evidence: `tests/test_enhancement.py`, `tests/test_preprocessing.py`, `tests/test_frequency.py` (**27 / 27 unit tests passing**).
+  6. Runnable Application: `app.py` (Tabs 1, 2, 3, 4, 5 fully active with interactive visualizers).
+- **Faculty Review Panel:** [To be recorded upon presentation]
+- **Marks Awarded:** [Pending Faculty Evaluation / 5.0]
+- **Faculty Feedback & Action Items:**
+  - *Item 1:* [To be updated after review]
+  - *Item 2:* [To be updated after review]
 
 ---
 

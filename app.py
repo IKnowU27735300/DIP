@@ -48,6 +48,17 @@ from src.visualization import (
     create_side_by_side_comparison,
     plot_intensity_histogram,
     plot_histogram_comparison,
+    plot_frequency_spectrum,
+    plot_frequency_filtering_pipeline,
+    plot_wavelet_subbands,
+)
+from src.frequency_analysis import (
+    compute_2d_fft,
+    create_frequency_filter,
+    apply_frequency_filter,
+    reconstruct_idft,
+    analyze_ringing_artifacts,
+    haar_wavelet_decompose_2d,
 )
 
 # Page configuration
@@ -368,17 +379,139 @@ elif menu_choice == "4. Spatial Preprocessing & Enhancement (W2-W3)":
     else:
         st.info("👆 Please upload an image above to begin testing spatial enhancement and filtering.")
 
+# ==============================================================================
+# TAB 5: FREQUENCY DOMAIN ANALYSIS & FILTERING LABORATORY
+# ==============================================================================
 elif menu_choice == "5. Frequency Domain Analysis (W3)":
-    st.header("Module 4: 2D-FFT and Frequency Domain Filtering")
-    st.info("Scheduled for Week 3 (21–27 Nov 2026) for Review 2.")
-    st.markdown("""
-    **Upcoming Modules:**
-    - 2D Discrete Fourier Transform (DFT) and $\\log(1 + |F(u,v)|)$ Magnitude Spectrum
-    - Ideal, Butterworth, and Gaussian Low-Pass Filters (LPF)
-    - Ideal, Butterworth, and Gaussian High-Pass Filters (HPF)
-    - Inverse DFT (IDFT) spatial image reconstruction
-    - 2D Discrete Wavelet Transform (DWT) subband analysis
-    """)
+    st.header("🌐 Module 4: 2D-FFT Spectral Analysis & Frequency Domain Filtering")
+    st.markdown("Analyze 2D Discrete Fourier Transforms, design frequency-domain filter transfer functions (Ideal, Butterworth, Gaussian), study Gibbs ringing phenomenon, and explore 2D Discrete Wavelet multi-resolution decomposition.")
+
+    uploaded_freq_file = st.file_uploader(
+        "Upload Image for Frequency Analysis:",
+        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+        key="freq_uploader"
+    )
+
+    if uploaded_freq_file is not None:
+        try:
+            raw_img, meta = load_image(uploaded_freq_file, as_gray=True)
+
+            subtab1, subtab2, subtab3 = st.tabs([
+                "1. 2D-FFT Spectrum & Filtering Pipeline",
+                "2. Gibbs Ringing & Filter Comparison",
+                "3. 2D Haar Wavelet Decomposition (DWT)"
+            ])
+
+            # ------------------------------------------------------------------
+            # SUBTAB 1: 2D-FFT Spectrum & Filtering Pipeline
+            # ------------------------------------------------------------------
+            with subtab1:
+                st.subheader("Interactive 2D Frequency Domain Filtering Pipeline")
+                f_shift, mag_spec, phase_spec = compute_2d_fft(raw_img)
+
+                fcol1, fcol2, fcol3 = st.columns(3)
+                with fcol1:
+                    filter_family = st.selectbox("Filter Transfer Function:", ["Gaussian", "Butterworth", "Ideal"])
+                with fcol2:
+                    pass_direction = st.selectbox("Filter Pass Type:", ["Low-Pass (Smoothing)", "High-Pass (Edge Isolation)"])
+                with fcol3:
+                    max_dim = min(raw_img.shape) // 2
+                    cutoff_d0 = st.slider("Cutoff Radius D₀ (px):", min_value=5, max_value=max(30, max_dim), value=30, step=5)
+
+                bw_order = 2
+                if filter_family == "Butterworth":
+                    bw_order = st.slider("Butterworth Order (n):", min_value=1, max_value=8, value=2, step=1)
+
+                ptype = "low" if "Low-Pass" in pass_direction else "high"
+                h_filter = create_frequency_filter(
+                    raw_img.shape,
+                    filter_type=filter_family.lower(),
+                    pass_type=ptype,
+                    cutoff=cutoff_d0,
+                    order=bw_order
+                )
+
+                g_shift, filtered_mag = apply_frequency_filter(f_shift, h_filter)
+                reconstructed_img = reconstruct_idft(g_shift)
+
+                # 5-Stage Visualizer
+                st.markdown("**Complete 5-Stage Frequency Domain Transformation Pipeline:**")
+                fig_pipeline = plot_frequency_filtering_pipeline(
+                    raw_img,
+                    mag_spec,
+                    h_filter,
+                    filtered_mag,
+                    reconstructed_img,
+                    filter_label=f"{filter_family} {ptype.upper()}"
+                )
+                st.pyplot(fig_pipeline)
+                plt.close(fig_pipeline)
+
+                # Mathematical formula callout
+                if filter_family == "Gaussian":
+                    st.latex(r"H_{\text{GLPF}}(u, v) = \exp\left(-\frac{D^2(u, v)}{2D_0^2}\right), \quad H_{\text{GHPF}}(u, v) = 1 - H_{\text{GLPF}}(u, v)")
+                elif filter_family == "Butterworth":
+                    st.latex(r"H_{\text{BLPF}}(u, v) = \frac{1}{1 + \left[\frac{D(u, v)}{D_0}\right]^{2n}}, \quad H_{\text{BHPF}}(u, v) = \frac{1}{1 + \left[\frac{D_0}{D(u, v)}\right]^{2n}}")
+                else:
+                    st.latex(r"H_{\text{ILPF}}(u, v) = \begin{cases} 1 & D(u, v) \le D_0 \\ 0 & D(u, v) > D_0 \end{cases}, \quad H_{\text{IHPF}}(u, v) = 1 - H_{\text{ILPF}}(u, v)")
+
+                with st.expander("🔬 View Phase Spectrum [-π to +π rad]"):
+                    fig_phase = plot_frequency_spectrum(mag_spec, phase_spectrum=phase_spec)
+                    st.pyplot(fig_phase)
+                    plt.close(fig_phase)
+
+            # ------------------------------------------------------------------
+            # SUBTAB 2: Gibbs Ringing & Filter Comparison
+            # ------------------------------------------------------------------
+            with subtab2:
+                st.subheader("Gibbs Phenomenon & Ringing Artifact Analysis")
+                st.markdown("""
+                When an Ideal Low-Pass Filter abruptly truncates frequency components, its spatial impulse response is a 2D sinc function, which exhibits concentric ripple sidelobes (Gibbs ringing).
+                A Gaussian filter, in contrast, has a Fourier transform that is also Gaussian, producing **zero spatial ringing**.
+                """)
+
+                ring_cutoff = st.slider("Comparison Cutoff D₀ (px):", min_value=10, max_value=80, value=25, step=5, key="ring_cutoff")
+                ringing_results = analyze_ringing_artifacts(raw_img, cutoff=ring_cutoff)
+
+                c_id, c_bw, c_ga = st.columns(3)
+                with c_id:
+                    st.markdown("### 1. Ideal LPF")
+                    st.image(ringing_results["ideal"]["reconstructed"], caption=f"MSE: {ringing_results['ideal']['mse_to_original']}", use_container_width=True)
+                    st.warning(ringing_results["ideal"]["ringing_assessment"])
+
+                with c_bw:
+                    st.markdown("### 2. Butterworth LPF (n=2)")
+                    st.image(ringing_results["butterworth"]["reconstructed"], caption=f"MSE: {ringing_results['butterworth']['mse_to_original']}", use_container_width=True)
+                    st.info(ringing_results["butterworth"]["ringing_assessment"])
+
+                with c_ga:
+                    st.markdown("### 3. Gaussian LPF")
+                    st.image(ringing_results["gaussian"]["reconstructed"], caption=f"MSE: {ringing_results['gaussian']['mse_to_original']}", use_container_width=True)
+                    st.success(ringing_results["gaussian"]["ringing_assessment"])
+
+            # ------------------------------------------------------------------
+            # SUBTAB 3: 2D Haar Wavelet Decomposition (DWT)
+            # ------------------------------------------------------------------
+            with subtab3:
+                st.subheader("2D Discrete Haar Wavelet Transform (DWT)")
+                st.markdown("Decomposes spatial image data into four multi-resolution subbands: Approximation (LL), Horizontal Details (LH), Vertical Details (HL), and Diagonal Details (HH).")
+
+                wavelet_res = haar_wavelet_decompose_2d(raw_img)
+
+                m_approx, m_det = st.columns(2)
+                with m_approx:
+                    st.metric("Approximation Energy (LL)", f"{wavelet_res['energy_approximation_pct']}%", "Majority of Image Information")
+                with m_det:
+                    st.metric("Detail Subbands Energy (LH+HL+HH)", f"{wavelet_res['energy_details_pct']}%", "High-frequency Edges & Textures")
+
+                fig_wavelet = plot_wavelet_subbands(wavelet_res)
+                st.pyplot(fig_wavelet)
+                plt.close(fig_wavelet)
+
+        except Exception as e:
+            st.error(f"Frequency Analysis Error: {e}")
+    else:
+        st.info("👆 Please upload an image above to begin frequency domain analysis and wavelet decomposition.")
 
 elif menu_choice == "6. Segmentation & Morphology (W4)":
     st.header("Module 5: Segmentation and Mathematical Morphology")
