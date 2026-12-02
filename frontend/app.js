@@ -1,5 +1,5 @@
 /**
- * OrthoScan AI — Week 01 Interactive Frontend Logic.
+ * OrthoScan AI — Weeks 01–02 Interactive Frontend Logic.
  * Course: DSC4019 Digital Image Processing | M.Tech Data Science
  * Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Rays)
  * Student: Anish Inamadar
@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const hudName = document.getElementById("hudName");
   const hudRes = document.getElementById("hudRes");
   const hudChannels = document.getElementById("hudChannels");
-  const hudRange = document.getElementById("hudRange");
+  const hudFocus = document.getElementById("hudFocus");
   const hudLatency = document.getElementById("hudLatency");
 
   // Tabs & Views
@@ -41,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const datasetControls = document.getElementById("datasetControls");
   const ingestionControls = document.getElementById("ingestionControls");
   const prepControls = document.getElementById("prepControls");
+  const spatialControls = document.getElementById("spatialControls");
   const lockedControls = document.getElementById("lockedControls");
 
   const activeWeekView = document.getElementById("activeWeekView");
@@ -49,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const channelsGrid = document.getElementById("channelsGrid");
   const metaTableBody = document.getElementById("metaTableBody");
 
-  // Preprocessing Form Controls
+  // Week 01 Preprocessing Form Controls
   const prepMode = document.getElementById("prepMode");
   const panelColorspace = document.getElementById("panel-colorspace");
   const panelResize = document.getElementById("panel-resize");
@@ -68,6 +69,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const normMethod = document.getElementById("normMethod");
   const applyPrepBtn = document.getElementById("applyPrepBtn");
+
+  // Week 02 Spatial Enhancement Form Controls
+  const spatialOp = document.getElementById("spatialOp");
+  const spClahe = document.getElementById("sp-params-clahe");
+  const spGamma = document.getElementById("sp-params-gamma");
+  const spCb = document.getElementById("sp-params-cb");
+  const spFilter = document.getElementById("sp-params-filter");
+  const spUnsharp = document.getElementById("sp-params-unsharp");
+  const spLaplacian = document.getElementById("sp-params-laplacian");
+  const applySpatialBtn = document.getElementById("applySpatialBtn");
 
   // Histogram Canvas
   const histCanvas = document.getElementById("histCanvas");
@@ -102,7 +113,6 @@ document.addEventListener("DOMContentLoaded", () => {
     activeClass = cls;
     const filtered = allInventoryFiles.filter(f => f.class === cls);
 
-    // Populate Jump Dropdown (all items in selected class)
     specimenDropdown.innerHTML = "";
     filtered.forEach(file => {
       const opt = document.createElement("option");
@@ -111,7 +121,6 @@ document.addEventListener("DOMContentLoaded", () => {
       specimenDropdown.appendChild(opt);
     });
 
-    // Populate Quick Sample Chips (first 8 representative radiographs)
     specimenList.innerHTML = "";
     const quickSamples = filtered.slice(0, 8);
     if (quickSamples.length > 0) {
@@ -182,43 +191,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
     imgBefore.src = origB64;
     imgAfter.src = procB64;
-
-    // Reset split slider to 50%
     setSliderPosition(50);
 
-    // Update HUD
     hudName.textContent = filename.length > 22 ? filename.substring(0, 20) + "..." : filename;
     hudRes.textContent = `${meta.width} x ${meta.height} px`;
     hudChannels.textContent = `${meta.channels} (${meta.color_mode || "Raw"})`;
-    hudRange.textContent = `[${Math.round(meta.min_intensity)}, ${Math.round(meta.max_intensity)}]`;
+    hudFocus.textContent = meta.tenengrad_after !== undefined ? `${meta.tenengrad_after}` : `[${Math.round(meta.min_intensity)}, ${Math.round(meta.max_intensity)}]`;
     hudLatency.textContent = `${latency} ms`;
 
-    // Draw Histogram
     drawHistogramFromImage(procB64);
-
-    // Update Metadata Table
     renderMetadataTable(meta);
   }
 
   function renderMetadataTable(meta) {
     const academicNotes = {
       filename: "Source file identifier in Tibia & Fibula dataset or user upload",
-      format: "Raster encoding format validated against allowed extensions",
-      width: "Horizontal spatial dimension (number of columns M)",
-      height: "Vertical spatial dimension (number of rows N)",
+      width: "Horizontal spatial dimension (columns M)",
+      height: "Vertical spatial dimension (rows N)",
       channels: "Spectral band depth (1 = Grayscale radiograph, 3 = RGB-encoded PNG)",
       color_mode: "Color model representation in memory",
-      dtype: "Numerical data type representation per pixel (typically uint8)",
-      min_intensity: "Lower dynamic range boundary (0 represents dark X-ray background)",
-      max_intensity: "Upper dynamic range boundary (255 represents dense cortical bone)",
+      dtype: "Numerical data type representation per pixel (uint8)",
+      min_intensity: "Lower dynamic range boundary (dark X-ray background)",
+      max_intensity: "Upper dynamic range boundary (dense cortical bone)",
       aspect_ratio: "Proportional aspect ratio (Width / Height)",
-      memory_size_kb: "Raw uncompressed memory array footprint in memory",
+      memory_size_kb: "Uncompressed array footprint in memory",
       mean_intensity: "First statistical moment: overall radiograph exposure level",
-      std_intensity: "Second central moment: global bone-to-tissue contrast spread"
+      std_intensity: "Second central moment: global bone-to-tissue contrast spread",
+      tenengrad_before: "Baseline Sobel gradient energy focus metric",
+      tenengrad_after: "Post-enhancement Sobel gradient energy focus metric",
+      entropy_before: "Baseline Shannon entropy (information bits/pixel)",
+      entropy_after: "Post-enhancement Shannon entropy (information bits/pixel)"
     };
 
     let rowsHtml = "";
     for (const [key, val] of Object.entries(meta)) {
+      if (val === null || val === undefined) continue;
       const note = academicNotes[key] || "Extracted DIP feature parameter";
       rowsHtml += `
         <tr>
@@ -259,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchmove", handleSliderMove);
 
   // ---------------------------------------------------------------------------
-  // 4. TAB SWITCHING (WEEK 01 ONLY)
+  // 4. TAB SWITCHING (WEEKS 01-02)
   // ---------------------------------------------------------------------------
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -271,6 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
       datasetControls.classList.add("hidden");
       ingestionControls.classList.add("hidden");
       prepControls.classList.add("hidden");
+      spatialControls.classList.add("hidden");
       lockedControls.classList.add("hidden");
 
       if (tabId === "tab-dataset") {
@@ -285,6 +293,10 @@ document.addEventListener("DOMContentLoaded", () => {
         prepControls.classList.remove("hidden");
         activeWeekView.classList.remove("hidden");
         lockedWeeksView.classList.add("hidden");
+      } else if (tabId === "tab-spatial") {
+        spatialControls.classList.remove("hidden");
+        activeWeekView.classList.remove("hidden");
+        lockedWeeksView.classList.add("hidden");
       } else if (tabId === "tab-locked") {
         lockedControls.classList.remove("hidden");
         activeWeekView.classList.add("hidden");
@@ -294,23 +306,19 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // 5. FILE UPLOAD & VALIDATION (TOPIC 1)
+  // 5. FILE UPLOAD & VALIDATION (WEEK 01 TOPIC 1)
   // ---------------------------------------------------------------------------
   dropArea.addEventListener("click", () => fileInput.click());
-
   fileInput.addEventListener("change", (e) => {
     if (e.target.files.length > 0) uploadFile(e.target.files[0]);
   });
-
   dropArea.addEventListener("dragover", (e) => {
     e.preventDefault();
     dropArea.style.borderColor = "var(--primary)";
   });
-
   dropArea.addEventListener("dragleave", () => {
     dropArea.style.borderColor = "var(--border)";
   });
-
   dropArea.addEventListener("drop", (e) => {
     e.preventDefault();
     dropArea.style.borderColor = "var(--border)";
@@ -319,18 +327,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function uploadFile(file) {
     if (file.size > 50 * 1024 * 1024) {
-      alert("File exceeds 50MB size limit. Please choose a smaller image.");
+      alert("File exceeds 50MB size limit.");
       return;
     }
-
     const formData = new FormData();
     formData.append("file", file);
-
     try {
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
-
       document.querySelectorAll("#specimenList .specimen-chip").forEach(c => c.classList.remove("active"));
       setImageState(data.image, data.image, data.metadata, data.filename);
       opBadge.textContent = "Ingested & Validated";
@@ -341,8 +346,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ---------------------------------------------------------------------------
-  // 6. PREPROCESSING CONTROLS (TOPIC 2)
+  // 6. WEEK 01 PREPROCESSING CONTROLS
   // ---------------------------------------------------------------------------
+  function setupSliderSync(sliderId, labelId, fmt = "{val}") {
+    const s = document.getElementById(sliderId);
+    const l = document.getElementById(labelId);
+    if (!s || !l) return;
+    s.addEventListener("input", () => {
+      l.textContent = fmt.replace("{val}", s.value);
+    });
+  }
+
+  setupSliderSync("targetW", "targetWVal", "{val} px");
+  setupSliderSync("targetH", "targetHVal", "{val} px");
+  setupSliderSync("claheClip", "claheClipVal");
+  setupSliderSync("claheGrid", "claheGridVal", "{val}x{val}".replace("{val}", "8"));
+  setupSliderSync("gammaInput", "gammaVal");
+  setupSliderSync("alphaInput", "alphaVal");
+  setupSliderSync("betaInput", "betaVal");
+  setupSliderSync("bfD", "bfDVal");
+  setupSliderSync("bfSc", "bfScVal");
+  setupSliderSync("unsharpAmt", "unsharpAmtVal");
+  setupSliderSync("unsharpThresh", "unsharpThreshVal");
+  setupSliderSync("lapAlpha", "lapAlphaVal");
+
+  const claheGridSlider = document.getElementById("claheGrid");
+  const claheGridLabel = document.getElementById("claheGridVal");
+  if (claheGridSlider && claheGridLabel) {
+    claheGridSlider.addEventListener("input", () => {
+      claheGridLabel.textContent = `${claheGridSlider.value}x${claheGridSlider.value}`;
+    });
+  }
+
   prepMode.addEventListener("change", () => {
     const val = prepMode.value;
     panelColorspace.classList.toggle("hidden", val !== "colorspace");
@@ -352,30 +387,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   targetColorSpace.addEventListener("change", () => {
     const s = targetColorSpace.value;
-    if (s === "GRAY") {
-      formulaExplanation.textContent = "Luminance Y = 0.299*R + 0.587*G + 0.114*B (ITU-R BT.601)";
-    } else if (s === "HSV") {
-      formulaExplanation.textContent = "H: Hue [0°-360°], S: Saturation purity [0-1], V: Brightness Value";
-    } else if (s === "LAB") {
-      formulaExplanation.textContent = "CIE L*: Lightness [0-100], a*: Green-to-Red axis, b*: Blue-to-Yellow axis";
-    } else if (s === "YCRCB") {
-      formulaExplanation.textContent = "Y: Luma, Cr: Red Chroma Difference, Cb: Blue Chroma Difference";
-    } else {
-      formulaExplanation.textContent = "Standard 3-band additive Red-Green-Blue color model";
-    }
+    if (s === "GRAY") formulaExplanation.textContent = "Luminance Y = 0.299*R + 0.587*G + 0.114*B (ITU-R BT.601)";
+    else if (s === "HSV") formulaExplanation.textContent = "H: Hue [0°-360°], S: Saturation [0-1], V: Brightness Value";
+    else if (s === "LAB") formulaExplanation.textContent = "CIE L*: Lightness [0-100], a*: Green-Red, b*: Blue-Yellow";
+    else if (s === "YCRCB") formulaExplanation.textContent = "Y: Luma, Cr: Red Chroma Difference, Cb: Blue Chroma Difference";
+    else formulaExplanation.textContent = "Standard 3-band additive Red-Green-Blue color model";
   });
 
   resizeScale.addEventListener("change", () => {
-    const isCustom = resizeScale.value === "custom";
-    customResizeInputs.classList.toggle("hidden", !isCustom);
+    customResizeInputs.classList.toggle("hidden", resizeScale.value !== "custom");
   });
-
-  targetW.addEventListener("input", () => targetWVal.textContent = targetW.value + " px");
-  targetH.addEventListener("input", () => targetHVal.textContent = targetH.value + " px");
 
   applyPrepBtn.addEventListener("click", async () => {
     if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
-
     const mode = prepMode.value;
 
     if (mode === "colorspace") {
@@ -388,7 +412,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
-
         setImageState(currentImageBase64, data.processed_image, data.metadata, `Transformed (${space})`, data.latency_ms);
         opBadge.textContent = `Color Space: ${space}`;
 
@@ -397,10 +420,7 @@ document.addEventListener("DOMContentLoaded", () => {
           for (const [chName, chB64] of Object.entries(data.channels)) {
             const card = document.createElement("div");
             card.className = "channel-card";
-            card.innerHTML = `
-              <img src="${chB64}" alt="${chName}">
-              <span>${chName}</span>
-            `;
+            card.innerHTML = `<img src="${chB64}" alt="${chName}"><span>${chName}</span>`;
             channelsGrid.appendChild(card);
           }
           channelDecompSection.classList.remove("hidden");
@@ -412,18 +432,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else if (mode === "resize") {
       channelDecompSection.classList.add("hidden");
-      let w = 256;
-      let h = 256;
-
-      if (resizeScale.value === "custom") {
-        w = parseInt(targetW.value);
-        h = parseInt(targetH.value);
-      } else {
-        const factor = parseFloat(resizeScale.value);
-        w = Math.max(16, Math.round(currentMetadata.width * factor));
-        h = Math.max(16, Math.round(currentMetadata.height * factor));
-      }
-
+      let w = resizeScale.value === "custom" ? parseInt(targetW.value) : Math.max(16, Math.round(currentMetadata.width * parseFloat(resizeScale.value)));
+      let h = resizeScale.value === "custom" ? parseInt(targetH.value) : Math.max(16, Math.round(currentMetadata.height * parseFloat(resizeScale.value)));
       try {
         const res = await fetch("/api/preprocess/resize", {
           method: "POST",
@@ -438,7 +448,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
-
         setImageState(currentImageBase64, data.processed_image, data.metadata, `Resized (${data.final_dimensions})`, data.latency_ms);
         opBadge.textContent = `Resized: ${data.final_dimensions}`;
       } catch (err) {
@@ -455,7 +464,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
-
         setImageState(currentImageBase64, data.processed_image, data.metadata, `Normalized (${norm})`, data.latency_ms);
         opBadge.textContent = `Normalized: ${norm.toUpperCase()}`;
       } catch (err) {
@@ -465,7 +473,78 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // 7. HISTOGRAM DRAWING
+  // 7. WEEK 02 SPATIAL ENHANCEMENT & FILTERING CONTROLS
+  // ---------------------------------------------------------------------------
+  spatialOp.addEventListener("change", () => {
+    const val = spatialOp.value;
+    spClahe.classList.toggle("hidden", val !== "clahe");
+    spGamma.classList.toggle("hidden", val !== "gamma");
+    spCb.classList.toggle("hidden", val !== "contrast_brightness");
+    spFilter.classList.toggle("hidden", val !== "filter");
+    spUnsharp.classList.toggle("hidden", val !== "unsharp");
+    spLaplacian.classList.toggle("hidden", val !== "laplacian");
+  });
+
+  applySpatialBtn.addEventListener("click", async () => {
+    if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+    channelDecompSection.classList.add("hidden");
+
+    const op = spatialOp.value;
+    const params = {};
+
+    if (op === "clahe") {
+      params.clip_limit = parseFloat(document.getElementById("claheClip").value);
+      params.grid_size = parseInt(document.getElementById("claheGrid").value);
+    } else if (op === "gamma") {
+      params.gamma = parseFloat(document.getElementById("gammaInput").value);
+    } else if (op === "contrast_brightness") {
+      params.alpha = parseFloat(document.getElementById("alphaInput").value);
+      params.beta = parseFloat(document.getElementById("betaInput").value);
+    } else if (op === "filter") {
+      params.filter_type = document.getElementById("filterTypeSelect").value;
+      const k = parseInt(document.getElementById("bfD").value);
+      params.kernel_size = k;
+      params.d = k;
+      params.sigma = 1.5;
+      params.sigma_color = parseFloat(document.getElementById("bfSc").value);
+      params.sigma_space = parseFloat(document.getElementById("bfSc").value);
+    } else if (op === "unsharp") {
+      params.kernel_size = 5;
+      params.amount = parseFloat(document.getElementById("unsharpAmt").value);
+      params.threshold = parseInt(document.getElementById("unsharpThresh").value);
+    } else if (op === "laplacian") {
+      params.alpha = parseFloat(document.getElementById("lapAlpha").value);
+      params.kernel_size = 3;
+    }
+
+    try {
+      const res = await fetch("/api/process/spatial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: currentImageBase64, operation: op, params })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      const labelMap = {
+        clahe: `CLAHE (clip=${params.clip_limit})`,
+        he: "Global Hist Eq",
+        gamma: `Gamma (γ=${params.gamma})`,
+        contrast_brightness: `Linear (α=${params.alpha}, β=${params.beta})`,
+        filter: `Filter (${params.filter_type})`,
+        unsharp: `Unsharp Mask (amt=${params.amount})`,
+        laplacian: `Laplacian (α=${params.alpha})`
+      };
+      const label = labelMap[op] || op;
+      setImageState(currentImageBase64, data.processed_image, data.metadata, label, data.latency_ms);
+      opBadge.textContent = label;
+    } catch (err) {
+      alert("Spatial operation failed: " + err);
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 8. HISTOGRAM DRAWING
   // ---------------------------------------------------------------------------
   function drawHistogramFromImage(base64Src) {
     const img = new Image();

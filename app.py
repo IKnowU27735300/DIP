@@ -4,9 +4,9 @@ Course: DSC4019 - Digital Image Processing Mini Project | M.Tech Data Science
 Student: Anish Inamadar
 Institution: Faculty of Data Science
 
-Single Integrated Streamlit Application — Week 01 Active Pipeline.
+Single Integrated Streamlit Application — Weeks 01–02 Active Pipeline.
 Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Ray Radiographs)
-Subsequent milestones (Weeks 02-05) unlock sequentially upon prompt.
+Subsequent milestones (Weeks 03-05) unlock sequentially upon prompt.
 """
 
 import sys
@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import cv2
+from skimage.metrics import peak_signal_noise_ratio as compute_psnr, structural_similarity as compute_ssim
 
 # Ensure project root is in sys.path
 BASE_DIR = Path(__file__).resolve().parent
@@ -40,6 +41,15 @@ from src.preprocessing import (
     normalize_dynamic_range,
     decompose_channels,
 )
+from src.enhancement import (
+    adjust_brightness_contrast,
+    apply_gamma_correction,
+    equalize_histogram,
+    apply_clahe,
+    apply_spatial_filter,
+    apply_unsharp_mask,
+    apply_laplacian_sharpening,
+)
 from src.visualization import (
     create_side_by_side_comparison,
     plot_intensity_histogram,
@@ -48,7 +58,7 @@ from src.visualization import (
 
 # Page configuration
 st.set_page_config(
-    page_title="OrthoScan AI — Bone Fracture DIP System | DSC4019",
+    page_title="OrthoScan AI — Weeks 01–02 DIP System | DSC4019",
     page_icon="🦴",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -93,18 +103,68 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Sidebar Navigation (Week 01 Scope Only)
+
+def _tenengrad_focus(img: np.ndarray) -> float:
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+    gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
+    return round(float(np.mean(gx**2 + gy**2)), 2)
+
+
+def _shannon_entropy(img: np.ndarray) -> float:
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+    hist = cv2.calcHist([gray], [0], None, [256], [0, 256]).ravel()
+    p = hist / max(1.0, hist.sum())
+    p = p[p > 0]
+    return round(float(-np.sum(p * np.log2(p))), 3)
+
+
+def _pick_xray_source(key_prefix: str):
+    source_mode = st.radio(
+        "Choose Image Source:",
+        ["Pick from Tibia & Fibula Dataset", "Upload Custom X-Ray"],
+        horizontal=True,
+        key=f"{key_prefix}_src"
+    )
+    if source_mode == "Pick from Tibia & Fibula Dataset":
+        inventory = scan_dataset_inventory(RAW_DATA_DIR)
+        if inventory["files"]:
+            cls_choice = st.radio(
+                "Dataset Class:",
+                sorted(list(inventory.get("classes", {}).keys())),
+                horizontal=True,
+                key=f"{key_prefix}_cls"
+            )
+            cls_files = [f["relative_path"] for f in inventory["files"] if f.get("class") == cls_choice]
+            sel_rel = st.selectbox("Select Radiograph:", cls_files, key=f"{key_prefix}_file")
+            img, meta = load_image(RAW_DATA_DIR / sel_rel)
+            return img, sel_rel, meta
+        st.warning("No dataset files found.")
+        return None, "", None
+    uploaded_file = st.file_uploader(
+        "Upload Image:",
+        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+        key=f"{key_prefix}_up"
+    )
+    if uploaded_file:
+        img, meta = load_image(uploaded_file)
+        return img, uploaded_file.name, meta
+    return None, "", None
+
+
+# Sidebar Navigation (Weeks 01–02 Active)
 st.sidebar.title("🦴 OrthoScan AI Navigation")
-st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestone:** **Week 01**")
+st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestones:** **Weeks 01 – 02**")
 
 menu_choice = st.sidebar.radio(
     "Select System Module:",
     [
         "1. Project Overview & Blueprint",
-        "2. Topic 1: Tibia & Fibula Dataset Explorer",
-        "3. Topic 1: Image Ingestion & Validation",
-        "4. Topic 2: Color Space Conversions & Preprocessing",
-        "5. 🔒 Upcoming Weeks (Locked)"
+        "2. (W1) Tibia & Fibula Dataset Explorer",
+        "3. (W1) Image Ingestion & Validation",
+        "4. (W1) Color Space Conversions & Preprocessing",
+        "5. (W2) Spatial Contrast Enhancement & Filtering",
+        "6. 🔒 Upcoming Weeks (Locked — W3–W5)"
     ]
 )
 
@@ -112,8 +172,8 @@ st.sidebar.divider()
 st.sidebar.markdown("""
 **Project Governance & Submission:**
 - 🎯 **Target Submission:** **22 Dec 2026**
-- 📌 **Active Scope:** Week 01 (Topics 1 & 2)
-- 🔒 **Subsequent Weeks:** Locked until *"complete next week"* command.
+- 📌 **Active Scope:** **Weeks 01 – 02** (Acquisition, Preprocessing & Spatial DIP)
+- 🔒 **Weeks 03–05:** Locked until *"complete next week"* command.
 """)
 
 # ==============================================================================
@@ -131,39 +191,35 @@ if menu_choice == "1. Project Overview & Blueprint":
     with col3:
         st.metric("Locked Dataset", "Tibia & Fibula", "2,127 X-Ray PNGs")
     with col4:
-        st.metric("Active Sprint", "Week 01", "Acquisition & Preprocessing")
+        st.metric("Active Sprints", "Weeks 01 – 02", "22 / 22 Tests Passing")
 
     st.divider()
     st.subheader("System Architecture & Weekly Progress Tracker")
 
     arch_df = pd.DataFrame([
-        {"Sprint": "Week 01", "Module": "Image Acquisition & Preprocessing", "Faculty Requirements Covered": "Multi-format validation (.png, .tif, .jpg, .bmp), corruption checks, 50MB limit, metadata extraction, RGB<->Gray/HSV/LAB/YCrCb, proportional resizing, dynamic range normalization", "Status": "✅ Active & Completed"},
-        {"Sprint": "Week 02", "Module": "Spatial Filtering & Contrast Enhancement", "Faculty Requirements Covered": "Global HE, CLAHE, Gaussian/Median/Bilateral denoising, Unsharp masking", "Status": "🔒 Locked (Awaiting 'complete next week')"},
-        {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian filters, Gibbs ringing, 2D Haar DWT", "Status": "🔒 Locked"},
+        {"Sprint": "Week 01", "Module": "Image Acquisition & Preprocessing", "Faculty Requirements Covered": "Multi-format validation (.png, .tif, .jpg, .bmp), corruption checks, 50MB limit, metadata extraction, RGB<->Gray/HSV/LAB/YCrCb, proportional resizing, normalization", "Status": "✅ Active & Completed"},
+        {"Sprint": "Week 02", "Module": "Spatial Filtering & Contrast Enhancement", "Faculty Requirements Covered": "Linear Brightness/Contrast, Gamma LUT, Global HE vs. CLAHE in LAB space, Gaussian/Median/Box/Bilateral/NLM denoising, Unsharp Masking & Laplacian sharpening", "Status": "✅ Active & Completed"},
+        {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian filters, Gibbs ringing, 2D Haar DWT", "Status": "🔒 Locked (Awaiting 'complete next week')"},
         {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Otsu & adaptive thresholding, Sobel & Canny edge detection, morphology (open/close)", "Status": "🔒 Locked"},
         {"Sprint": "Week 05", "Module": "Feature Extraction & Viva Review Defense", "Faculty Requirements Covered": "GLCM texture, color moments, shape descriptors, fracture/quality classifier baseline, final viva prep", "Status": "🔒 Locked"},
     ])
     st.dataframe(arch_df, use_container_width=True, hide_index=True)
 
     st.markdown(r"""
-    ### Week 01 Scope & Dataset Findings (Tibia & Fibula X-Rays)
-    1. **Topic 1: Image Acquisition, Multi-Format Validation & Metadata Extraction**
-       - Ingestion across standard and medical raster formats (PNG, TIFF, JPEG, BMP) with dimensions supported up to `8192 px`.
-       - File integrity checking, corrupted header interception, and 50MB size guardrails.
-       - **Dataset Audit Discovery:**
-         - `fracture` class: **2,000 PNGs** (pre-standardized 3-channel RGB at `224x224` and `700x700` px).
-         - `normal` class: **127 PNGs** (raw clinical 1-channel Grayscale radiographs ranging up to `4248x4909` px).
-    2. **Topic 2: Preprocessing, Color Space Transformations & Proportional Resizing**
-       - Standardizing heterogeneous radiograph channels via **RGB $\leftrightarrow$ Grayscale** ($Y = 0.299R + 0.587G + 0.114B$), **HSV**, **CIE LAB**, and **YCrCb**.
-       - Aspect-ratio preserving proportional resizing so bone cortical boundaries and fracture lines are never geometrically distorted.
-       - Dynamic range scaling (Min-Max $[0, 255]$ and zero-mean Z-score) to normalize exposure differences across X-ray machines.
+    ### Completed Active Scope (Weeks 01 – 02)
+    1. **Week 01 — Image Acquisition & Preprocessing:**
+       - Validated `2,127` radiographs (`2,000 fracture` RGB PNGs + `127 normal` high-res Grayscale PNGs up to `4248x4909` px) with `MAX_IMAGE_DIMENSION = 8192`.
+       - Implemented **RGB $\leftrightarrow$ Gray / HSV / CIE LAB / YCrCb** color conversions, channel decomposition, and proportional aspect-ratio resizing.
+    2. **Week 02 — Spatial Enhancement, Denoising & Sharpening:**
+       - **Topic 1 (Contrast Enhancement):** Point transforms (Linear & Power-Law Gamma), Global Histogram Equalization, and **CLAHE** applied strictly to $L^*$ in LAB space.
+       - **Topic 2 (Denoising & Sharpening):** Spatial smoothing (**Gaussian, Median, Box, Edge-Preserving Bilateral, Non-Local Means**) plus **High-Boost Unsharp Masking** and **Laplacian 2nd-order sharpening**.
     """)
 
 # ==============================================================================
-# TAB 2: TOPIC 1 — TIBIA & FIBULA DATASET EXPLORER
+# TAB 2: WEEK 01 — TIBIA & FIBULA DATASET EXPLORER
 # ==============================================================================
-elif menu_choice == "2. Topic 1: Tibia & Fibula Dataset Explorer":
-    st.header("🦴 Topic 1: Bone Fracture Dataset Explorer (Tibia & Fibula)")
+elif menu_choice == "2. (W1) Tibia & Fibula Dataset Explorer":
+    st.header("🦴 Week 01 Topic 1: Bone Fracture Dataset Explorer (Tibia & Fibula)")
     st.markdown(f"**Dataset:** {DATASET_METADATA['name']} | **Domain:** {DATASET_METADATA['domain']}")
 
     inventory = scan_dataset_inventory(RAW_DATA_DIR)
@@ -179,9 +235,8 @@ elif menu_choice == "2. Topic 1: Tibia & Fibula Dataset Explorer":
     with c4:
         st.metric("Storage Volume", f"{inventory.get('total_size_mb', 0)} MB")
 
-    if inventory["status"] == "EMPTY" or inventory["status"] == "NOT_FOUND":
+    if inventory["status"] in {"EMPTY", "NOT_FOUND"}:
         st.warning("⚠️ The local dataset folder `data/raw/bone_fracture_tibia_fibula/` is waiting for extracted X-ray files.")
-        st.info("Run `python scripts/verify_dataset.py` to verify or extract the dataset archive.")
     else:
         st.success(f"✅ Verified {inventory['total_images']} orthopedic radiographs across classes: {classes_map}")
 
@@ -194,15 +249,12 @@ elif menu_choice == "2. Topic 1: Tibia & Fibula Dataset Explorer":
 
         st.divider()
         st.subheader("🩻 Open & Inspect Tibia / Fibula Radiographs")
-
         class_options = ["All"] + sorted(list(classes_map.keys()))
         selected_cls = st.radio("Filter by Radiograph Class:", class_options, horizontal=True)
-
         filtered_files = [
             f for f in inventory["files"]
             if selected_cls == "All" or f.get("class") == selected_cls
         ]
-
         selected_rel_path = st.selectbox(
             f"Select an X-ray radiograph ({len(filtered_files)} available):",
             options=[f["relative_path"] for f in filtered_files]
@@ -212,7 +264,6 @@ elif menu_choice == "2. Topic 1: Tibia & Fibula Dataset Explorer":
             selected_path = RAW_DATA_DIR / selected_rel_path
             try:
                 img_data, img_meta = load_image(selected_path)
-
                 c_img, c_hist = st.columns([1, 1])
                 with c_img:
                     st.markdown(f"**Radiograph Preview:** `{selected_rel_path}`")
@@ -220,75 +271,53 @@ elif menu_choice == "2. Topic 1: Tibia & Fibula Dataset Explorer":
                         st.image(img_data, caption=f"Grayscale X-Ray ({img_meta['width']}x{img_meta['height']} px)", use_container_width=True, clamp=True)
                     else:
                         st.image(img_data, caption=f"RGB-Encoded X-Ray ({img_meta['width']}x{img_meta['height']} px)", use_container_width=True)
-
                 with c_hist:
                     st.markdown("**Intensity Histogram:**")
                     fig_h = plot_intensity_histogram(img_data, title=f"Histogram: {selected_rel_path}")
                     st.pyplot(fig_h)
                     plt.close(fig_h)
 
-                # Show metadata attributes
                 st.markdown("**Radiograph Metadata Breakdown:**")
-                meta_table = pd.DataFrame(list(img_meta.items()), columns=["Attribute", "Value"])
-                st.dataframe(meta_table, use_container_width=True, hide_index=True)
-
+                st.dataframe(pd.DataFrame(list(img_meta.items()), columns=["Attribute", "Value"]), use_container_width=True, hide_index=True)
             except Exception as e:
                 st.error(f"Failed to open radiograph: {e}")
 
 # ==============================================================================
-# TAB 3: TOPIC 1 — IMAGE INGESTION & VALIDATION
+# TAB 3: WEEK 01 — IMAGE INGESTION & VALIDATION
 # ==============================================================================
-elif menu_choice == "3. Topic 1: Image Ingestion & Validation":
-    st.header("📥 Topic 1: Image Ingestion, Integrity Validation & Metadata")
+elif menu_choice == "3. (W1) Image Ingestion & Validation":
+    st.header("📥 Week 01 Topic 1: Image Ingestion, Integrity Validation & Metadata")
     st.markdown("Upload any orthopedic X-ray or test image (PNG, JPG, TIFF, BMP) to inspect dimensions, channels, dynamic range, and bit depth.")
 
-    col_up, col_info = st.columns([1, 1])
-
-    with col_up:
-        uploaded_file = st.file_uploader(
-            "Select an X-ray or test image file:",
-            type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
-            help="Files are validated for integrity, channel count, and dimension limits (up to 8192 px)."
-        )
-        as_gray_toggle = st.checkbox("Convert to Grayscale upon ingestion", value=False)
+    uploaded_file = st.file_uploader(
+        "Select an X-ray or test image file:",
+        type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+        help="Files are validated for integrity, channel count, and dimension limits (up to 8192 px)."
+    )
+    as_gray_toggle = st.checkbox("Convert to Grayscale upon ingestion", value=False)
 
     if uploaded_file is not None:
         try:
             image_array, meta = load_image(uploaded_file, as_gray=as_gray_toggle)
-
             st.success(f"Successfully loaded and validated: `{meta['filename']}`")
-
-            # Metadata Display Grid
             m1, m2, m3, m4 = st.columns(4)
-            with m1:
-                st.metric("Dimensions (WxH)", f"{meta['width']} × {meta['height']} px")
-            with m2:
-                st.metric("Channels", f"{meta['channels']} ({meta['color_mode']})")
-            with m3:
-                st.metric("Dynamic Range", f"[{meta['min_intensity']:.0f}, {meta['max_intensity']:.0f}]")
-            with m4:
-                st.metric("Memory Footprint", f"{meta['memory_size_kb']} KB")
+            m1.metric("Dimensions (WxH)", f"{meta['width']} × {meta['height']} px")
+            m2.metric("Channels", f"{meta['channels']} ({meta['color_mode']})")
+            m3.metric("Dynamic Range", f"[{meta['min_intensity']:.0f}, {meta['max_intensity']:.0f}]")
+            m4.metric("Memory Footprint", f"{meta['memory_size_kb']} KB")
 
-            # Visual Viewports
             v1, v2 = st.columns([1, 1])
             with v1:
                 st.subheader("Radiograph Visualizer")
-                if image_array.ndim == 2:
-                    st.image(image_array, caption="Grayscale Viewport", use_container_width=True, clamp=True)
-                else:
-                    st.image(image_array, caption="RGB Color Viewport", use_container_width=True)
-
+                st.image(image_array, use_container_width=True, clamp=(image_array.ndim == 2))
             with v2:
                 st.subheader("Intensity Distribution")
                 fig_hist = plot_intensity_histogram(image_array, title=f"Histogram: {meta['filename']}")
                 st.pyplot(fig_hist)
                 plt.close(fig_hist)
 
-            # Detailed Metadata Expandable Table
             with st.expander("🔍 Complete Metadata Attribute Breakdown", expanded=False):
-                meta_df = pd.DataFrame(list(meta.items()), columns=["Attribute", "Value"])
-                st.dataframe(meta_df, use_container_width=True, hide_index=True)
-
+                st.dataframe(pd.DataFrame(list(meta.items()), columns=["Attribute", "Value"]), use_container_width=True, hide_index=True)
         except ImageAcquisitionError as e:
             st.error(f"Validation Error: {e}")
         except Exception as e:
@@ -297,32 +326,11 @@ elif menu_choice == "3. Topic 1: Image Ingestion & Validation":
         st.info("👆 Please select an X-ray image above to trigger validation, metadata extraction, and histogram generation.")
 
 # ==============================================================================
-# TAB 4: TOPIC 2 — COLOR SPACE CONVERSIONS & PREPROCESSING
+# TAB 4: WEEK 01 — COLOR SPACE CONVERSIONS & PREPROCESSING
 # ==============================================================================
-elif menu_choice == "4. Topic 2: Color Space Conversions & Preprocessing":
-    st.header("🎨 Topic 2: Color Space Transformations, Resizing & Normalization")
-    st.markdown("Standardize Tibia & Fibula radiographs across color models (RGB, Grayscale, HSV, CIE LAB, YCrCb), inspect constituent channel slices, test proportional resizing, and normalize X-ray intensity spans.")
-
-    source_mode = st.radio("Choose Image Source:", ["Pick from Tibia & Fibula Dataset", "Upload Custom X-Ray"], horizontal=True)
-
-    input_img = None
-    img_name = ""
-
-    if source_mode == "Pick from Tibia & Fibula Dataset":
-        inventory = scan_dataset_inventory(RAW_DATA_DIR)
-        if inventory["files"]:
-            cls_choice = st.radio("Dataset Class:", sorted(list(inventory.get("classes", {}).keys())), horizontal=True, key="prep_cls")
-            cls_files = [f["relative_path"] for f in inventory["files"] if f.get("class") == cls_choice]
-            sel_rel = st.selectbox("Select Radiograph:", cls_files, key="prep_file")
-            input_img, _ = load_image(RAW_DATA_DIR / sel_rel)
-            img_name = sel_rel
-        else:
-            st.warning("No dataset files found.")
-    else:
-        uploaded_prep_file = st.file_uploader("Upload Image:", type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"])
-        if uploaded_prep_file:
-            input_img, _ = load_image(uploaded_prep_file)
-            img_name = uploaded_prep_file.name
+elif menu_choice == "4. (W1) Color Space Conversions & Preprocessing":
+    st.header("🎨 Week 01 Topic 2: Color Space Transformations, Resizing & Normalization")
+    input_img, img_name, _ = _pick_xray_source("w1_prep")
 
     if input_img is not None:
         prep_tab1, prep_tab2, prep_tab3 = st.tabs([
@@ -331,16 +339,11 @@ elif menu_choice == "4. Topic 2: Color Space Conversions & Preprocessing":
             "3. Dynamic Range Normalization"
         ])
 
-        # ----------------------------------------------------------------------
-        # SUB-TAB 1: COLOR SPACES & CHANNEL DECOMPOSITION
-        # ----------------------------------------------------------------------
         with prep_tab1:
-            st.subheader("Color Space Conversions")
             c_space = st.selectbox(
                 "Target Color Representation:",
                 ["Grayscale (Luminance Y)", "HSV (Hue, Saturation, Value)", "CIE LAB (L*, a*, b*)", "YCrCb (Luma, Chroma)"]
             )
-
             space_code = "GRAY"
             if "HSV" in c_space:
                 space_code = "HSV"
@@ -356,104 +359,204 @@ elif menu_choice == "4. Topic 2: Color Space Conversions & Preprocessing":
             with c_before:
                 st.markdown(f"**Original Input (`{img_name}`):**")
                 st.image(input_img, use_container_width=True)
-
             with c_after:
                 st.markdown(f"**Converted ({space_code}):**")
-                if converted.ndim == 2:
-                    st.image(converted, caption="Grayscale Luminance Output", use_container_width=True, clamp=True)
-                else:
-                    st.image(converted, caption=f"{space_code} Representation", use_container_width=True)
-
-            # Mathematical Formula Callout
-            if space_code == "GRAY":
-                st.latex(r"Y = 0.299 \cdot R + 0.587 \cdot G + 0.114 \cdot B")
-                st.caption("ITU-R BT.601 luminance standard collapses 3-channel fracture PNGs into unified 1-channel radiograph intensity maps.")
-            elif space_code == "HSV":
-                st.latex(r"V = \max(R, G, B), \quad S = \frac{V - \min(R, G, B)}{V}, \quad H \in [0^\circ, 360^\circ]")
-                st.caption("Separates chromatic tint (if any annotation overlay exists) from radiographic brightness V.")
-            elif space_code == "LAB":
-                st.latex(r"L^* = 116 f(Y/Y_n) - 16, \quad a^* = 500 [f(X/X_n) - f(Y/Y_n)], \quad b^* = 200 [f(Y/Y_n) - f(Z/Z_n)]")
-                st.caption("Perceptually uniform space isolating Lightness L* for bone-density contrast adjustment.")
-            elif space_code == "YCRCB":
-                st.latex(r"Y = 0.299R + 0.587G + 0.114B, \quad C_r = (R - Y) \cdot 0.713 + 128, \quad C_b = (B - Y) \cdot 0.564 + 128")
-                st.caption("Separates Luma (Y) from Chrominance differences (Cr, Cb).")
+                st.image(converted, caption=f"{space_code} Representation", use_container_width=True, clamp=(converted.ndim == 2))
 
             st.divider()
             st.subheader("Constituent Channel Decomposition")
-            st.markdown("Inspect individual spectral/perceptual channels as standalone 2D intensity maps:")
-
             ch_cols = st.columns(len(channels))
             for i, (ch_name, ch_arr) in enumerate(channels.items()):
                 with ch_cols[i]:
                     st.markdown(f"**{ch_name}**")
                     st.image(ch_arr, caption=f"Range: [{ch_arr.min()}, {ch_arr.max()}]", use_container_width=True, clamp=True)
 
-        # ----------------------------------------------------------------------
-        # SUB-TAB 2: PROPORTIONAL RESIZING
-        # ----------------------------------------------------------------------
         with prep_tab2:
-            st.subheader("Aspect-Ratio Preserving Resizing")
+            orig_h, orig_w = input_img.shape[:2]
             r_col1, r_col2 = st.columns(2)
-
             with r_col1:
-                orig_h, orig_w = input_img.shape[:2]
                 st.markdown(f"**Current Dimensions:** `{orig_w} × {orig_h} px` (Aspect Ratio: `{orig_w/orig_h:.2f}`)")
-
                 scale_preset = st.select_slider("Proportional Scale Factor:", options=[0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0], value=0.5)
                 interp_choice = st.selectbox("Interpolation Algorithm:", ["Bilinear (Smooth)", "Bicubic (High Quality)", "Nearest Neighbor (Fast)"])
-
-                interp_key = "bilinear"
-                if "Bicubic" in interp_choice:
-                    interp_key = "bicubic"
-                elif "Nearest" in interp_choice:
-                    interp_key = "nearest"
-
+                interp_key = "bicubic" if "Bicubic" in interp_choice else ("nearest" if "Nearest" in interp_choice else "bilinear")
                 target_w = max(16, int(round(orig_w * scale_preset)))
                 target_h = max(16, int(round(orig_h * scale_preset)))
-
                 resized_img = resize_image(input_img, (target_w, target_h), preserve_aspect_ratio=True, interpolation=interp_key)
                 st.success(f"Resized to: `{resized_img.shape[1]} × {resized_img.shape[0]} px`")
-
             with r_col2:
-                st.markdown("**Resized Output:**")
                 st.image(resized_img, caption=f"{resized_img.shape[1]}x{resized_img.shape[0]} ({interp_key})", use_container_width=True)
 
-        # ----------------------------------------------------------------------
-        # SUB-TAB 3: DYNAMIC RANGE NORMALIZATION
-        # ----------------------------------------------------------------------
         with prep_tab3:
-            st.subheader("Pixel Dynamic Range Normalization")
             norm_method = st.radio("Normalization Technique:", ["Min-Max Normalization [0, 255]", "Z-Score Normalization (Standardization)"])
-
             n_key = "minmax" if "Min-Max" in norm_method else "zscore"
             normalized = normalize_dynamic_range(input_img, method=n_key)
-
             ncol1, ncol2 = st.columns(2)
             with ncol1:
-                st.markdown("**Original Dynamic Range:**")
-                st.metric("Min Intensity", f"{input_img.min()}")
-                st.metric("Max Intensity", f"{input_img.max()}")
-                st.metric("Mean ± Std", f"{input_img.mean():.2f} ± {input_img.std():.2f}")
-
+                st.metric("Original Min / Max", f"{input_img.min()} / {input_img.max()}")
+                st.metric("Original Mean ± Std", f"{input_img.mean():.2f} ± {input_img.std():.2f}")
             with ncol2:
-                st.markdown("**Normalized Statistics:**")
-                st.metric("Min Intensity", f"{normalized.min():.2f}")
-                st.metric("Max Intensity", f"{normalized.max():.2f}")
-                st.metric("Mean ± Std", f"{normalized.mean():.2f} ± {normalized.std():.2f}")
-
-    else:
-        st.info("👆 Please pick or upload an X-ray image to start Topic 2 preprocessing.")
+                st.metric("Normalized Min / Max", f"{normalized.min():.2f} / {normalized.max():.2f}")
+                st.metric("Normalized Mean ± Std", f"{normalized.mean():.2f} ± {normalized.std():.2f}")
 
 # ==============================================================================
-# TAB 5: LOCKED UPCOMING WEEKS
+# TAB 5: WEEK 02 — SPATIAL CONTRAST ENHANCEMENT, DENOISING & SHARPENING
 # ==============================================================================
-elif menu_choice == "5. 🔒 Upcoming Weeks (Locked)":
+elif menu_choice == "5. (W2) Spatial Contrast Enhancement & Filtering":
+    st.header("✨ Week 02 Topics 1 & 2: Spatial Contrast Enhancement, Denoising & Sharpening")
+    st.markdown("Compare Global Histogram Equalization against CLAHE in CIE LAB space, test edge-preserving Bilateral/NLM denoising, and isolate fine cortical bone edges with Unsharp Masking & Laplacian sharpening.")
+
+    input_img, img_name, _ = _pick_xray_source("w2_spatial")
+
+    if input_img is not None:
+        # Downscale huge 4000px normal images automatically for snappy live slider interaction if > 1024px
+        work_img = input_img
+        if max(input_img.shape[:2]) > 1024:
+            work_img = resize_image(input_img, (1024, 1024), preserve_aspect_ratio=True)
+            st.caption(f"ℹ️ High-resolution radiograph `{img_name}` ({input_img.shape[1]}×{input_img.shape[0]} px) proportionally scaled to `{work_img.shape[1]}×{work_img.shape[0]} px` for real-time slider responsiveness.")
+
+        w2_tab1, w2_tab2 = st.tabs([
+            "Topic 1: Contrast Enhancement (CLAHE vs. Global HE / Gamma)",
+            "Topic 2: Spatial Denoising (Bilateral / NLM / Gaussian / Median) & Sharpening"
+        ])
+
+        # ----------------------------------------------------------------------
+        # WEEK 02 TOPIC 1: CONTRAST ENHANCEMENT
+        # ----------------------------------------------------------------------
+        with w2_tab1:
+            c_ctrl, c_view = st.columns([1, 2])
+            with c_ctrl:
+                st.subheader("⚙️ Contrast Controls")
+                contrast_op = st.selectbox(
+                    "Enhancement Algorithm:",
+                    [
+                        "CLAHE (Contrast Limited Adaptive HE)",
+                        "Global Histogram Equalization (HE)",
+                        "Power-Law (Gamma) Correction",
+                        "Linear Brightness & Contrast",
+                    ]
+                )
+
+                if contrast_op.startswith("CLAHE"):
+                    clip_val = st.slider("CLAHE Clip Limit:", min_value=1.0, max_value=8.0, value=2.5, step=0.5)
+                    grid_sz = st.select_slider("Tile Grid Size:", options=[4, 8, 16, 32], value=8)
+                    proc_c = apply_clahe(work_img, clip_limit=clip_val, tile_grid_size=(grid_sz, grid_sz))
+                    st.info("CLAHE partitions the X-ray into contextual tiles, clips local peaks to avoid amplifying dark-air quantum noise, and equalizes only the L* channel in LAB space.")
+                elif contrast_op.startswith("Global"):
+                    proc_c = equalize_histogram(work_img)
+                    st.warning("Notice how Global HE over-brightens empty dark air backgrounds in orthopedic X-rays compared to CLAHE.")
+                elif contrast_op.startswith("Power-Law"):
+                    gamma_val = st.slider("Gamma Exponent (γ):", min_value=0.1, max_value=2.5, value=0.6, step=0.1)
+                    proc_c = apply_gamma_correction(work_img, gamma=gamma_val)
+                    st.latex(r"s = 255 \cdot \left(\frac{r}{255}\right)^\gamma")
+                else:
+                    alpha_val = st.slider("Contrast Multiplier (α):", min_value=0.2, max_value=3.0, value=1.2, step=0.1)
+                    beta_val = st.slider("Brightness Offset (β):", min_value=-100, max_value=100, value=10, step=5)
+                    proc_c = adjust_brightness_contrast(work_img, alpha=alpha_val, beta=beta_val)
+                    st.latex(r"g(x, y) = \alpha \cdot f(x, y) + \beta")
+
+                t_before = _tenengrad_focus(work_img)
+                t_after = _tenengrad_focus(proc_c)
+                e_before = _shannon_entropy(work_img)
+                e_after = _shannon_entropy(proc_c)
+                st.metric("Tenengrad Edge Focus", f"{t_after}", f"{t_after - t_before:+.2f}")
+                st.metric("Shannon Entropy (bits)", f"{e_after}", f"{e_after - e_before:+.3f}")
+
+            with c_view:
+                fig_cmp = create_side_by_side_comparison(work_img, proc_c, title_orig=f"Original ({img_name})", title_proc=contrast_op)
+                st.pyplot(fig_cmp)
+                plt.close(fig_cmp)
+
+                fig_hcmp = plot_histogram_comparison(work_img, proc_c)
+                st.pyplot(fig_hcmp)
+                plt.close(fig_hcmp)
+
+        # ----------------------------------------------------------------------
+        # WEEK 02 TOPIC 2: DENOISING & SHARPENING
+        # ----------------------------------------------------------------------
+        with w2_tab2:
+            d_ctrl, d_view = st.columns([1, 2])
+            with d_ctrl:
+                st.subheader("⚙️ Filter & Sharpening Controls")
+                sim_noise = st.checkbox("Benchmark Mode: Inject Synthetic Gaussian Noise (seed=42)", value=False)
+                sigma_noise = 20
+                if sim_noise:
+                    sigma_noise = st.slider("Noise Std Dev (σ):", min_value=5, max_value=50, value=20, step=5)
+                    rng = np.random.RandomState(42)
+                    noisy_in = np.clip(work_img.astype(np.float32) + rng.normal(0, sigma_noise, work_img.shape), 0, 255).astype(np.uint8)
+                else:
+                    noisy_in = work_img
+
+                spatial_mode = st.selectbox(
+                    "Spatial Operator:",
+                    [
+                        "Bilateral Filter (Edge-Preserving Denoising)",
+                        "Gaussian Blur Filter",
+                        "Median Filter",
+                        "Box Averaging Filter",
+                        "Non-Local Means (NLM) Denoising",
+                        "Unsharp Masking (High-Boost Sharpening)",
+                        "Laplacian 2nd-Order Sharpening",
+                    ]
+                )
+
+                if spatial_mode.startswith("Bilateral"):
+                    d_val = st.slider("Neighborhood Diameter (d):", 3, 15, 9, 2)
+                    sc = st.slider("Sigma Color (Intensity Range):", 10.0, 150.0, 75.0, 5.0)
+                    ss = st.slider("Sigma Space (Coordinate Dist):", 10.0, 150.0, 75.0, 5.0)
+                    proc_d = apply_spatial_filter(noisy_in, filter_type="bilateral", d=d_val, sigma_color=sc, sigma_space=ss)
+                    st.info("Bilateral filtering weights both spatial closeness and intensity similarity, smoothing quantum mottle while keeping cortical bone edges crisp.")
+                elif spatial_mode.startswith("Gaussian"):
+                    k_sz = st.select_slider("Kernel Size:", [3, 5, 7, 9, 11], value=5)
+                    sig = st.slider("Sigma:", 0.5, 5.0, 1.5, 0.5)
+                    proc_d = apply_spatial_filter(noisy_in, filter_type="gaussian", kernel_size=k_sz, sigma=sig)
+                elif spatial_mode.startswith("Median"):
+                    k_sz = st.select_slider("Kernel Size:", [3, 5, 7, 9, 11], value=5)
+                    proc_d = apply_spatial_filter(noisy_in, filter_type="median", kernel_size=k_sz)
+                elif spatial_mode.startswith("Box"):
+                    k_sz = st.select_slider("Kernel Size:", [3, 5, 7, 9, 11], value=5)
+                    proc_d = apply_spatial_filter(noisy_in, filter_type="box", kernel_size=k_sz)
+                elif spatial_mode.startswith("Non-Local"):
+                    sig_nlm = st.slider("Denoising Strength (sigma):", 0.5, 3.0, 1.5, 0.5)
+                    proc_d = apply_spatial_filter(noisy_in, filter_type="nlm", sigma=sig_nlm)
+                elif spatial_mode.startswith("Unsharp"):
+                    k_sz = st.select_slider("Blur Kernel Size:", [3, 5, 7, 9], value=5)
+                    boost = st.slider("Boost Amount (k):", 0.5, 4.0, 1.8, 0.2)
+                    thresh = st.slider("Noise Threshold:", 0, 25, 3, 1)
+                    proc_d = apply_unsharp_mask(noisy_in, kernel_size=k_sz, amount=boost, threshold=thresh)
+                else:
+                    lap_alpha = st.slider("Laplacian Alpha (α):", 0.1, 1.5, 0.4, 0.1)
+                    proc_d = apply_laplacian_sharpening(noisy_in, alpha=lap_alpha, kernel_size=3)
+
+                if sim_noise:
+                    st.markdown("**Synthetic Benchmark Recovery (vs. Clean X-Ray):**")
+                    p_noisy = compute_psnr(work_img, noisy_in)
+                    p_filt = compute_psnr(work_img, proc_d)
+                    ch_axis = 2 if work_img.ndim == 3 else None
+                    s_noisy = compute_ssim(work_img, noisy_in, channel_axis=ch_axis)
+                    s_filt = compute_ssim(work_img, proc_d, channel_axis=ch_axis)
+                    st.metric("PSNR (dB)", f"{p_filt:.2f} dB", f"{p_filt - p_noisy:+.2f} dB vs. noisy")
+                    st.metric("SSIM Structure", f"{s_filt:.3f}", f"{s_filt - s_noisy:+.3f} vs. noisy")
+                else:
+                    t_b = _tenengrad_focus(noisy_in)
+                    t_a = _tenengrad_focus(proc_d)
+                    st.metric("Tenengrad Focus Index", f"{t_a}", f"{t_a - t_b:+.2f}")
+
+            with d_view:
+                title_left = f"Noisy Input (σ={sigma_noise})" if sim_noise else f"Original ({img_name})"
+                fig_d = create_side_by_side_comparison(noisy_in, proc_d, title_orig=title_left, title_proc=spatial_mode)
+                st.pyplot(fig_d)
+                plt.close(fig_d)
+
+# ==============================================================================
+# TAB 6: LOCKED UPCOMING WEEKS (WEEKS 03-05)
+# ==============================================================================
+elif menu_choice == "6. 🔒 Upcoming Weeks (Locked — W3–W5)":
     st.header("🔒 Project Governance & Upcoming Milestone Roadmap")
-    st.info("To maintain disciplined engineering and review gates, upcoming modules are scheduled and locked.")
+    st.info("Weeks 01 & 02 are complete and active. Remaining modules (Weeks 03–05) unlock sequentially upon prompt.")
 
     st.markdown("""
-    > 💬 **How to unlock Week 02:**  
-    > Simply say: **"complete next week"** or **"next"** when you are ready to implement Week 02 topics!
+    > 💬 **How to unlock Week 03:**  
+    > Simply say: **"complete next week"** or **"complete upto week 3"**!
     """)
 
     st.divider()
@@ -463,26 +566,26 @@ elif menu_choice == "5. 🔒 Upcoming Weeks (Locked)":
 
     - **Week 01: Image Acquisition & Preprocessing**  
       `Status:` <span class="review-badge">Active & Completed</span>  
-      *Topic 1:* Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction, Tibia & Fibula X-ray inventory scanner (`2,000 fracture` + `127 normal`).  
-      *Topic 2:* Color space standardization (RGB $\leftrightarrow$ Gray, HSV, LAB, YCrCb), channel decomposition, proportional aspect-ratio resizing, dynamic range normalization.
+      *Topic 1:* Multi-format ingestion, validation up to `8192 px`, metadata extraction, Tibia & Fibula X-ray inventory (`2,000 fracture` + `127 normal`).  
+      *Topic 2:* Color space standardization (RGB $\leftrightarrow$ Gray, HSV, LAB, YCrCb), channel decomposition, proportional resizing, normalization.
 
     - **Week 02: Spatial Filtering & Contrast Enhancement**  
-      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
-      *Topic 1:* Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking for bone trabecular sharpness.  
-      *Topic 2:* Global Histogram Equalization (HE) and Contrast Limited Adaptive Histogram Equalization (CLAHE) for cortical bone visibility.
+      `Status:` <span class="review-badge">Active & Completed</span>  
+      *Topic 1:* Global Histogram Equalization vs. CLAHE in CIE LAB space, Power-Law Gamma LUT & linear transforms.  
+      *Topic 2:* Spatial denoising (Gaussian, Median, Box, edge-preserving Bilateral, NLM) plus Unsharp Masking & Laplacian sharpening.
 
     - **Week 03: Frequency Domain Analysis & Wavelets**  
-      `Status:` <span class="locked-badge">Locked</span>  
+      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
       *Topic 1:* 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low-pass and high-pass filtering.  
       *Topic 2:* Gibbs ringing artifact benchmarking & 2D Haar Discrete Wavelet Transform (DWT).
 
     - **Week 04: Image Segmentation & Morphology**  
       `Status:` <span class="locked-badge">Locked</span>  
-      *Topic 1:* Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone boundary/fracture edge detection.  
-      *Topic 2:* Mathematical morphology (Erosion, Dilation, Opening & Closing) for tibia/fibula bone mask isolation.
+      *Topic 1:* Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone edge detection.  
+      *Topic 2:* Mathematical morphology (Erosion, Dilation, Opening & Closing) for tibia/fibula bone isolation.
 
     - **Week 05: Feature Extraction, Intelligent Analytics & Viva Defense**  
       `Status:` <span class="locked-badge">Locked</span>  
       *Topic 1:* Morphometric contour features, intensity moment statistics, Gray-Level Co-occurrence Matrix (GLCM) trabecular texture.  
-      *Topic 2:* Scoped Fracture vs. Normal / Quality baseline classifier (handling class imbalance), evaluation metrics, and final viva review pack.
+      *Topic 2:* Scoped Fracture vs. Normal classifier baseline, quantitative evaluation metrics, and final viva review pack.
     """, unsafe_allow_html=True)

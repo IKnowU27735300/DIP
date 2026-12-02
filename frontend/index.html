@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Week 01)</title>
+  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Weeks 01–02)</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,8 +33,8 @@
         <span class="meta-val" style="color: #60a5fa;">Tibia & Fibula X-Rays</span>
       </div>
       <div class="meta-item">
-        <span class="meta-label">Active Milestone</span>
-        <span class="meta-val" style="color: #34d399;">Week 01 Active</span>
+        <span class="meta-label">Active Milestones</span>
+        <span class="meta-val" style="color: #34d399;">Weeks 01 – 02 Active</span>
       </div>
     </div>
   </header>
@@ -45,12 +45,13 @@
     <aside class="sidebar">
       <!-- NAVIGATION TABS -->
       <div class="nav-section">
-        <label class="section-title">WEEK 01 MODULES</label>
+        <label class="section-title">ACTIVE MODULES (WEEKS 01 – 02)</label>
         <div class="tab-btn-group">
           <button class="tab-btn active" data-tab="tab-dataset">📁 1. Bone X-Ray Dataset Explorer</button>
-          <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation</button>
-          <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing</button>
-          <button class="tab-btn" data-tab="tab-locked">🔒 4. Upcoming Weeks (Locked)</button>
+          <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation (W1)</button>
+          <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing (W1)</button>
+          <button class="tab-btn" data-tab="tab-spatial">✨ 4. Spatial Enhancement & Filters (W2)</button>
+          <button class="tab-btn" data-tab="tab-locked">🔒 5. Upcoming Weeks (Locked W3–W5)</button>
         </div>
       </div>
 
@@ -85,33 +86,33 @@
         </div>
       </div>
 
-      <!-- MODULE CONTROLS (WEEK 01 ONLY) -->
+      <!-- MODULE CONTROLS (WEEKS 01-02) -->
       <div class="control-box">
         <!-- 1. DATASET EXPLORER CONTROLS -->
         <div id="datasetControls" class="module-controls">
-          <label class="section-title">TOPIC 1: DATASET INSPECTION</label>
+          <label class="section-title">WEEK 01: DATASET INSPECTION</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.8rem;">
-            Explore the Bone Fracture Dataset (Tibia & Fibula): 2,000 fracture X-rays and 127 normal high-res radiographs. Inspect pixel data, formats, and intensity distributions.
+            Explore the Bone Fracture Dataset (Tibia & Fibula): 2,000 fracture X-rays and 127 normal high-res radiographs.
           </p>
           <button class="action-btn secondary" id="refreshInventoryBtn">🔄 Re-scan Dataset Inventory</button>
         </div>
 
         <!-- 2. INGESTION & VALIDATION CONTROLS -->
         <div id="ingestionControls" class="module-controls hidden">
-          <label class="section-title">TOPIC 1: INGESTION CONTROLS</label>
+          <label class="section-title">WEEK 01: INGESTION CONTROLS</label>
           <div class="form-group">
             <label>
               <input type="checkbox" id="ingestAsGray"> Force Grayscale Ingestion (Y channel)
             </label>
           </div>
           <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.5rem;">
-            Enforces file extension validation, checks 50MB size ceiling, supports up to 8192 px high-res radiographs, and traps corrupted headers cleanly.
+            Enforces extension checks, 50MB size ceiling, up to 8192 px high-res radiographs, and traps corrupted headers cleanly.
           </p>
         </div>
 
         <!-- 3. COLOR SPACE & PREPROCESSING CONTROLS -->
         <div id="prepControls" class="module-controls hidden">
-          <label class="section-title">TOPIC 2: PREPROCESSING STUDIO</label>
+          <label class="section-title">WEEK 01: PREPROCESSING STUDIO</label>
 
           <div class="form-group">
             <label for="prepMode">Select Operation:</label>
@@ -200,14 +201,138 @@
           <button class="action-btn primary" id="applyPrepBtn">⚡ Apply Week 01 Operation</button>
         </div>
 
-        <!-- 4. LOCKED WEEKS NOTICE -->
+        <!-- 4. WEEK 02: SPATIAL ENHANCEMENT & DENOISING CONTROLS -->
+        <div id="spatialControls" class="module-controls hidden">
+          <label class="section-title">WEEK 02: SPATIAL ENHANCEMENT LAB</label>
+
+          <div class="form-group">
+            <label for="spatialOp">Select Week 02 Operation:</label>
+            <select id="spatialOp">
+              <option value="clahe">CLAHE (Contrast Limited Adaptive HE)</option>
+              <option value="he">Global Histogram Equalization (HE)</option>
+              <option value="gamma">Power-Law Gamma Correction (LUT)</option>
+              <option value="contrast_brightness">Linear Brightness & Contrast (α, β)</option>
+              <option value="filter">Spatial Denoising Filter (Bilateral / NLM / Gaussian / Median)</option>
+              <option value="unsharp">High-Boost Unsharp Masking</option>
+              <option value="laplacian">Laplacian 2nd-Order Sharpening</option>
+            </select>
+          </div>
+
+          <!-- CLAHE PARAMS -->
+          <div class="param-subgroup" id="sp-params-clahe">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Clip Limit</span>
+                <span id="claheClipVal">2.5</span>
+              </div>
+              <input type="range" id="claheClip" min="1.0" max="8.0" step="0.5" value="2.5">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Tile Grid Size</span>
+                <span id="claheGridVal">8x8</span>
+              </div>
+              <input type="range" id="claheGrid" min="4" max="16" step="4" value="8">
+            </div>
+          </div>
+
+          <!-- GAMMA PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-gamma">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Gamma Exponent (γ)</span>
+                <span id="gammaVal">0.6</span>
+              </div>
+              <input type="range" id="gammaInput" min="0.2" max="2.5" step="0.1" value="0.6">
+            </div>
+          </div>
+
+          <!-- CONTRAST/BRIGHTNESS PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-cb">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Contrast Multiplier (α)</span>
+                <span id="alphaVal">1.2</span>
+              </div>
+              <input type="range" id="alphaInput" min="0.2" max="2.5" step="0.1" value="1.2">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Brightness Offset (β)</span>
+                <span id="betaVal">10</span>
+              </div>
+              <input type="range" id="betaInput" min="-60" max="60" step="5" value="10">
+            </div>
+          </div>
+
+          <!-- SPATIAL FILTER PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-filter">
+            <div class="form-group">
+              <label for="filterTypeSelect">Filter Algorithm:</label>
+              <select id="filterTypeSelect">
+                <option value="bilateral">Bilateral (Edge-Preserving)</option>
+                <option value="gaussian">Gaussian Blur</option>
+                <option value="median">Median Filter</option>
+                <option value="box">Box Averaging Filter</option>
+                <option value="nlm">Non-Local Means (NLM)</option>
+              </select>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Bilateral Diameter (d) / Kernel</span>
+                <span id="bfDVal">9</span>
+              </div>
+              <input type="range" id="bfD" min="3" max="15" step="2" value="9">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Sigma Color / Intensity</span>
+                <span id="bfScVal">75</span>
+              </div>
+              <input type="range" id="bfSc" min="10" max="150" step="5" value="75">
+            </div>
+          </div>
+
+          <!-- UNSHARP PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-unsharp">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Sharpening Boost (Amount)</span>
+                <span id="unsharpAmtVal">1.8</span>
+              </div>
+              <input type="range" id="unsharpAmt" min="0.5" max="4.0" step="0.2" value="1.8">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Noise Threshold</span>
+                <span id="unsharpThreshVal">3</span>
+              </div>
+              <input type="range" id="unsharpThresh" min="0" max="20" step="1" value="3">
+            </div>
+          </div>
+
+          <!-- LAPLACIAN PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-laplacian">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Laplacian Alpha (α)</span>
+                <span id="lapAlphaVal">0.4</span>
+              </div>
+              <input type="range" id="lapAlpha" min="0.1" max="1.2" step="0.1" value="0.4">
+            </div>
+          </div>
+
+          <button class="action-btn primary" id="applySpatialBtn">⚡ Apply Week 02 Spatial Filter</button>
+        </div>
+
+        <!-- 5. LOCKED WEEKS NOTICE -->
         <div id="lockedControls" class="module-controls hidden">
           <label class="section-title">PROJECT GOVERNANCE</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
-            Subsequent project milestones (Weeks 02 to 05) are scheduled and locked.
+            Weeks 01 & 02 are complete. Subsequent project milestones (Weeks 03 to 05) are scheduled and locked.
           </p>
           <div class="unlock-callout" style="margin-top: 0.8rem;">
-            💬 Say <strong>"complete next week"</strong> or <strong>"next"</strong> to activate Week 02!
+            💬 Say <strong>"complete next week"</strong> to activate Week 03!
           </div>
         </div>
       </div>
@@ -230,8 +355,8 @@
           <span class="hud-val" id="hudChannels">0</span>
         </div>
         <div class="hud-card">
-          <span class="hud-label">Dynamic Range</span>
-          <span class="hud-val" id="hudRange">[0, 0]</span>
+          <span class="hud-label">Tenengrad Focus</span>
+          <span class="hud-val" id="hudFocus">--</span>
         </div>
         <div class="hud-card">
           <span class="hud-label">Compute Latency</span>
@@ -239,7 +364,7 @@
         </div>
       </section>
 
-      <!-- ACTIVE WEEK 01 VIEW (SHOWN FOR TABS 1, 2, 3) -->
+      <!-- ACTIVE WEEKS 01-02 VIEW -->
       <div id="activeWeekView">
         <!-- INTERACTIVE COMPARISON VIEWPORTS -->
         <section class="viewport-section">
@@ -260,7 +385,7 @@
                 <div class="handle-circle">↔</div>
               </div>
             </div>
-            <p class="slider-hint">Drag slider left/right to compare original Tibia & Fibula radiograph with transformed output.</p>
+            <p class="slider-hint">Drag slider left/right to compare original Tibia & Fibula radiograph with enhanced/transformed output.</p>
           </div>
 
           <!-- INTENSITY HISTOGRAM CANVAS -->
@@ -278,7 +403,7 @@
           </div>
         </section>
 
-        <!-- CHANNEL DECOMPOSITION SECTION (FOR COLOR SPACES) -->
+        <!-- CHANNEL DECOMPOSITION SECTION (WEEK 01 COLOR SPACES) -->
         <section class="viewport-card full-width hidden" id="channelDecompSection" style="margin-top: 1.5rem;">
           <div class="viewport-header">
             <h3>Constituent Color Channels Decomposition</h3>
@@ -287,15 +412,13 @@
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem;">
             Individual channel intensity slices displayed as 2D spatial maps.
           </p>
-          <div class="channels-grid" id="channelsGrid">
-            <!-- Populated via JS -->
-          </div>
+          <div class="channels-grid" id="channelsGrid"></div>
         </section>
 
         <!-- METADATA BREAKDOWN TABLE -->
         <section class="viewport-card full-width" style="margin-top: 1.5rem;">
           <div class="viewport-header">
-            <h3>Detailed Radiograph Metadata & Validation Metrics</h3>
+            <h3>Detailed Radiograph Metadata & Quality Metrics</h3>
             <span class="badge">ISO/DIP Standard</span>
           </div>
           <table class="meta-table">
@@ -313,7 +436,7 @@
         </section>
       </div>
 
-      <!-- LOCKED WEEKS ROADMAP VIEW (SHOWN ONLY FOR TAB 4) -->
+      <!-- LOCKED WEEKS ROADMAP VIEW (SHOWN ONLY FOR TAB 5) -->
       <div id="lockedWeeksView" class="hidden">
         <section class="viewport-card full-width">
           <div class="viewport-header">
@@ -322,7 +445,7 @@
           </div>
 
           <div class="unlock-callout" style="margin-top: 1rem;">
-            ℹ️ <strong>Current Rule:</strong> Only <strong>Week 01</strong> is active in the project. Other weeks are ready in the pipeline and will be unlocked one-by-one whenever you instruct: <strong>"complete next week"</strong>.
+            ℹ️ <strong>Current Status:</strong> <strong>Weeks 01 & 02</strong> are active and completed. Weeks 03–05 are locked and unlock sequentially when you instruct: <strong>"complete next week"</strong>.
           </div>
 
           <div class="locked-roadmap">
@@ -330,20 +453,20 @@
             <div class="roadmap-card active">
               <div class="roadmap-info">
                 <h4>✅ Week 01: Image Acquisition & Preprocessing</h4>
-                <p><strong>Topic 1:</strong> Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction, Bone Fracture dataset inventory (`fracture`: 2000, `normal`: 127).<br>
-                   <strong>Topic 2:</strong> Color space standardization (RGB $\leftrightarrow$ Gray/HSV/LAB/YCrCb), proportional aspect-ratio resizing, dynamic range normalization.</p>
+                <p><strong>Topic 1:</strong> Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 8192 px ceiling, metadata extraction, Bone Fracture dataset inventory (`fracture`: 2000, `normal`: 127).<br>
+                   <strong>Topic 2:</strong> Color space standardization (RGB ↔ Gray/HSV/LAB/YCrCb), proportional aspect-ratio resizing, dynamic range normalization.</p>
               </div>
               <span class="status-pill done">Active & Completed</span>
             </div>
 
             <!-- WEEK 02 -->
-            <div class="roadmap-card locked">
+            <div class="roadmap-card active">
               <div class="roadmap-info">
-                <h4>🔒 Week 02: Spatial Filtering & Contrast Enhancement</h4>
-                <p><strong>Topic 1:</strong> Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking for fracture edge clarity.<br>
-                   <strong>Topic 2:</strong> Global Histogram Equalization (HE) and Contrast Limited Adaptive Histogram Equalization (CLAHE).</p>
+                <h4>✅ Week 02: Spatial Filtering & Contrast Enhancement</h4>
+                <p><strong>Topic 1:</strong> Contrast Limited Adaptive HE (CLAHE in LAB L*), Global HE, Power-Law Gamma LUT & Linear Brightness/Contrast.<br>
+                   <strong>Topic 2:</strong> Spatial denoising (Bilateral, NLM, Gaussian, Median, Box) + High-Boost Unsharp Masking & Laplacian sharpening.</p>
               </div>
-              <span class="status-pill locked">Locked</span>
+              <span class="status-pill done">Active & Completed</span>
             </div>
 
             <!-- WEEK 03 -->

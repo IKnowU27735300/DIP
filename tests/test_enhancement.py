@@ -11,7 +11,8 @@ from src.enhancement import (
     equalize_histogram,
     apply_clahe,
     apply_spatial_filter,
-    apply_unsharp_mask
+    apply_unsharp_mask,
+    apply_laplacian_sharpening,
 )
 
 
@@ -74,12 +75,16 @@ def test_clahe_enhancement(low_contrast_image, sample_color_image):
     assert clahe_color.shape == sample_color_image.shape
 
 
-def test_spatial_filters(low_contrast_image):
-    """Verifies execution and dimensionality of Gaussian, Median, and Bilateral filters."""
-    for ftype in ["gaussian", "median", "box", "bilateral"]:
-        filtered = apply_spatial_filter(low_contrast_image, filter_type=ftype, kernel_size=3)
-        assert filtered.shape == low_contrast_image.shape
-        assert filtered.dtype == np.uint8
+def test_spatial_filters(low_contrast_image, sample_color_image):
+    """Verifies execution and dimensionality of Gaussian, Median, Box, Bilateral, and NLM filters."""
+    for ftype in ["gaussian", "median", "box", "bilateral", "nlm"]:
+        filtered_g = apply_spatial_filter(low_contrast_image, filter_type=ftype, kernel_size=3)
+        assert filtered_g.shape == low_contrast_image.shape
+        assert filtered_g.dtype == np.uint8
+
+        filtered_c = apply_spatial_filter(sample_color_image, filter_type=ftype, kernel_size=3)
+        assert filtered_c.shape == sample_color_image.shape
+        assert filtered_c.dtype == np.uint8
 
 
 def test_unsharp_mask_sharpening(sample_color_image):
@@ -87,3 +92,14 @@ def test_unsharp_mask_sharpening(sample_color_image):
     sharpened = apply_unsharp_mask(sample_color_image, kernel_size=3, amount=2.0)
     assert sharpened.shape == sample_color_image.shape
     assert sharpened.dtype == np.uint8
+
+
+def test_laplacian_sharpening(low_contrast_image, sample_color_image):
+    """Verifies Laplacian second-order sharpening on grayscale and RGB images."""
+    sharp_g = apply_laplacian_sharpening(low_contrast_image, alpha=0.4, kernel_size=3)
+    assert sharp_g.shape == low_contrast_image.shape
+    assert sharp_g.dtype == np.uint8
+
+    sharp_c = apply_laplacian_sharpening(sample_color_image, alpha=0.4, kernel_size=3)
+    assert sharp_c.shape == sample_color_image.shape
+    assert sharp_c.dtype == np.uint8

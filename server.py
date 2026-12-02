@@ -29,6 +29,7 @@ from src.enhancement import (
     apply_clahe,
     apply_spatial_filter,
     apply_unsharp_mask,
+    apply_laplacian_sharpening,
 )
 from src.frequency_analysis import (
     compute_2d_fft,
@@ -276,6 +277,10 @@ def process_spatial():
         boost = float(params.get("amount", 1.8))
         thresh = int(params.get("threshold", 3))
         res = apply_unsharp_mask(img, kernel_size=k, amount=boost, threshold=thresh)
+    elif op == "laplacian":
+        alpha = float(params.get("alpha", 0.4))
+        k = int(params.get("kernel_size", 3))
+        res = apply_laplacian_sharpening(img, alpha=alpha, kernel_size=k)
     elif op == "colorspace":
         space = params.get("target_space", "GRAY").upper()
         res = convert_color_space(img, space)
@@ -287,6 +292,26 @@ def process_spatial():
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     b64_out = array_to_base64_png(res)
     meta_out = extract_metadata(res)
+
+    # Compute objective spatial sharpness (Tenengrad) and Shannon entropy
+    gray_in = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+    gray_out = cv2.cvtColor(res, cv2.COLOR_RGB2GRAY) if res.ndim == 3 else res
+
+    def _tenengrad(g):
+        gx = cv2.Sobel(g, cv2.CV_64F, 1, 0, ksize=3)
+        gy = cv2.Sobel(g, cv2.CV_64F, 0, 1, ksize=3)
+        return round(float(np.mean(gx**2 + gy**2)), 2)
+
+    def _entropy(g):
+        h = cv2.calcHist([g], [0], None, [256], [0, 256]).ravel()
+        p = h / max(1.0, h.sum())
+        p = p[p > 0]
+        return round(float(-np.sum(p * np.log2(p))), 3)
+
+    meta_out["tenengrad_before"] = _tenengrad(gray_in)
+    meta_out["tenengrad_after"] = _tenengrad(gray_out)
+    meta_out["entropy_before"] = _entropy(gray_in)
+    meta_out["entropy_after"] = _entropy(gray_out)
 
     return jsonify({"processed_image": b64_out, "metadata": meta_out, "latency_ms": latency_ms})
 

@@ -149,12 +149,37 @@ def apply_spatial_filter(
         return cv2.blur(image, (k, k))
     elif ftype == "bilateral":
         # Bilateral filter requires uint8
-        if image.ndim == 2:
-            return cv2.bilateralFilter(image, d=d, sigmaColor=sigma_color, sigmaSpace=sigma_space)
-        else:
-            return cv2.bilateralFilter(image, d=d, sigmaColor=sigma_color, sigmaSpace=sigma_space)
+        return cv2.bilateralFilter(image, d=d, sigmaColor=sigma_color, sigmaSpace=sigma_space)
+    elif ftype in {"nlm", "nl_means", "non_local_means"}:
+        h_strength = max(1.0, float(sigma) * 8.0)
+        if image.ndim == 2 or (image.ndim == 3 and image.shape[2] == 1):
+            return cv2.fastNlMeansDenoising(image.squeeze(), None, h=h_strength, templateWindowSize=7, searchWindowSize=21)
+        return cv2.fastNlMeansDenoisingColored(image, None, h=h_strength, hColor=h_strength, templateWindowSize=7, searchWindowSize=21)
     else:
-        raise ValueError(f"Unknown filter type: '{filter_type}'. Supported: gaussian, median, box, bilateral.")
+        raise ValueError(f"Unknown filter type: '{filter_type}'. Supported: gaussian, median, box, bilateral, nlm.")
+
+
+def apply_laplacian_sharpening(
+    image: np.ndarray,
+    alpha: float = 0.4,
+    kernel_size: int = 3
+) -> np.ndarray:
+    """
+    Enhances spatial edges using discrete 2nd-order Laplacian sharpening:
+    g(x, y) = f(x, y) - alpha * Laplacian(f(x, y))  (negative center sign convention).
+
+    Args:
+        image: Input uint8 image array.
+        alpha: Scaling weight for Laplacian edge response (> 0).
+        kernel_size: Odd aperture size for Laplacian operator (1, 3, 5, 7).
+
+    Returns:
+        Sharpened uint8 image array.
+    """
+    k = kernel_size if kernel_size % 2 == 1 else kernel_size + 1
+    lap = cv2.Laplacian(image, cv2.CV_32F, ksize=k)
+    sharpened = image.astype(np.float32) - float(alpha) * lap
+    return np.clip(sharpened, 0, 255).astype(np.uint8)
 
 
 def apply_unsharp_mask(
