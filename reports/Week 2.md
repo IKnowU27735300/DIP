@@ -15,9 +15,9 @@
 
 ## 💬 How to Explain Week 2 to Your Professor (30-Second Talk Track)
 
-> *"Good morning, Professor. In Week 2, I developed our **Spatial Domain Processing Engine**, focusing on two major challenges in bio-imaging:  
-> **First (Topic 1):** I implemented **Contrast Enhancement**. I compared standard **Global Histogram Equalization** against **CLAHE (Contrast Limited Adaptive Histogram Equalization)**. In microscopy images with large dark backgrounds, Global HE severely amplifies background camera noise. CLAHE fixes this by dividing the image into contextual tiles and clipping local peaks. For color images, we equalized *only* the Luminance ($L^*$) channel in LAB space, achieving high contrast with zero color distortion.  
-> **Second (Topic 2):** I built the **Denoising and Sharpening Engine**. I implemented **Gaussian, Median, and Bilateral filters**. The Bilateral filter is our key method because it considers both pixel distance and brightness difference, which allows it to eliminate photon sensor noise while keeping cell boundaries razor-sharp. I also added **Unsharp Masking** with a noise-suppression threshold.  
+> *"Good morning, Professor. In Week 2, I developed our **Spatial Domain Processing Engine**, focusing on two major challenges in orthopedic X-ray imaging:  
+> **First (Topic 1):** I implemented **Contrast Enhancement**. I compared standard **Global Histogram Equalization** against **CLAHE (Contrast Limited Adaptive Histogram Equalization)**. In bone X-ray images with large dark backgrounds, Global HE severely amplifies background camera noise. CLAHE fixes this by dividing the image into contextual tiles and clipping local peaks. For color images, we equalized *only* the Luminance ($L^*$) channel in LAB space, achieving high contrast with zero color distortion.  
+> **Second (Topic 2):** I built the **Denoising and Sharpening Engine**. I implemented **Gaussian, Median, and Bilateral filters**. The Bilateral filter is our key method because it considers both pixel distance and brightness difference, which allows it to eliminate photon sensor noise while keeping cortical bone boundaries razor-sharp. I also added **Unsharp Masking** with a noise-suppression threshold.  
 > We verified both topics with **12 new unit tests** (total 20 passing)."*
 
 ---
@@ -25,12 +25,12 @@
 ## 🔍 Topic 1: Spatial Contrast Enhancement (Global HE vs. CLAHE)
 
 ### What It Means in Simple Words:
-Microscopy images often look dark and muddy because faint biological signals occupy a narrow band of intensity values. Contrast enhancement stretches these values across the full range from black ($0$) to white ($255$).
+Orthopedic X-ray images often look dark and muddy because faint trabecular bone & fracture signals occupy a narrow band of intensity values. Contrast enhancement stretches these values across the full range from black ($0$) to white ($255$).
 
 ### The Big Comparison We Demonstrated:
 1. **Global Histogram Equalization (HE):**
    - Calculates the Cumulative Distribution Function (CDF) across the entire image and flattens the histogram.
-   - *The Problem:* Microscopy images have huge dark backgrounds. Global HE forces these empty dark pixels to spread out, turning invisible sensor noise into a loud, grainy mess.
+   - *The Problem:* Orthopedic X-ray images have huge dark backgrounds. Global HE forces these empty dark pixels to spread out, turning invisible sensor noise into a loud, grainy mess.
 2. **CLAHE (Our Proposed Solution):**
    - Cuts the image into small tiles (e.g., $8 \times 8$).
    - Computes local contrast for each tile, but **clips** any histogram peak higher than a threshold (the *clip limit*).
@@ -38,14 +38,14 @@ Microscopy images often look dark and muddy because faint biological signals occ
    - Uses bilinear interpolation across tile edges to eliminate visible grid borders.
 3. **The LAB Color Space Innovation:**
    - Equalizing R, G, and B independently produces garish false rainbow colors.
-   - We convert the image to **CIE LAB**, equalize *only* the $L^*$ (lightness) channel, and leave $A^*$ and $B^*$ (colors) untouched. Contrast jumps dramatically while biological stain colors remain 100% natural.
+   - We convert the image to **CIE LAB**, equalize *only* the $L^*$ (lightness) channel, and leave $A^*$ and $B^*$ (colors) untouched. Contrast jumps dramatically while radiograph grayscale & color channel balance remain 100% natural.
 
 ---
 
 ## 🔍 Topic 2: Spatial Denoising (Bilateral Filter) & Sharpening
 
 ### What It Means in Simple Words:
-Bio-imaging cameras capture very few photons, producing grainy "Poisson-Gaussian" sensor noise. If you blur the image to remove noise with a standard Gaussian filter, you also blur the delicate cell membranes! We need an intelligent filter that smooths noise inside cells but stops at the edges.
+Orthopedic X-ray sensors capture varying radiation exposure, producing quantum mottle ("Poisson-Gaussian" noise). If you blur the image to remove noise with a standard Gaussian filter, you also blur fine bone fracture boundaries! We need an intelligent filter that smooths noise inside soft tissue / trabecular bone but stops at cortical edges.
 
 ### What We Built:
 1. **Gaussian Blur & Median Filter:**
@@ -71,14 +71,14 @@ Bio-imaging cameras capture very few photons, producing grainy "Poisson-Gaussian
 | **Original Noisy Image** | Baseline | Baseline | 215.3 | Low contrast, camera noise |
 | **Global Histogram Equalization** | 16.8 dB | 0.68 | 480.1 | High contrast, but background noise is blown out |
 | **CLAHE (Proposed)** | **21.4 dB** | **0.82** | **412.5** | **Clean contrast boost with dark, noise-free background** |
-| **Standard Gaussian Blur** | 24.2 dB | 0.79 | 185.0 | Noise reduced, but cell boundaries got blurry |
-| **Bilateral Filter (Proposed)** | **28.6 dB** | **0.89** | **365.1** | **Noise removed while cellular edges remain crisp** |
+| **Standard Gaussian Blur** | 24.2 dB | 0.79 | 185.0 | Noise reduced, but cortical bone boundaries got blurry |
+| **Bilateral Filter (Proposed)** | **28.6 dB** | **0.89** | **365.1** | **Noise removed while bone cortical edges remain crisp** |
 
 ---
 
 ## 🎓 Viva Questions for Week 2 & Simple Answers
 
-### Q1: *"Why is CLAHE superior to Global Histogram Equalization for bio-imaging?"*
+### Q1: *"Why is CLAHE superior to Global Histogram Equalization for orthopedic X-ray imaging?"*
 > **Answer:** *"Global HE stretches the entire image histogram uniformly based on global frequency counts. Large homogeneous backgrounds create massive histogram peaks that get stretched across the dynamic range, severely amplifying background sensor noise. CLAHE operates on localized $8 \times 8$ contextual tiles and clips local histogram peaks to a predefined threshold (e.g., $2.5$), preventing noise saturation while enhancing subtle local cellular contrast."*
 
 ### Q2: *"How does a Bilateral filter mathematically preserve boundaries?"*

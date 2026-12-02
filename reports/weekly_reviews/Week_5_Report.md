@@ -84,7 +84,7 @@ Instead of building an unexplainable "black-box" deep learning model, we follow 
 ## 🎓 Viva Questions for Week 5 & Simple Answers
 
 ### Q1: *"What are Hu Moments, and why are they considered invariant?"*
-> **Answer:** *"Hu Moments are a set of 7 non-linear combinations of normalized central algebraic moments derived by Ming-Kuei Hu in 1962. They are mathematically proven to be invariant to 2D translation, scale scaling, rotation, and reflection. In bio-imaging, if a microscope rotates or zooms into a cell, its Hu Moments remain numerically identical, making them ideal for objective shape recognition."*
+> **Answer:** *"Hu Moments are a set of 7 non-linear combinations of normalized central algebraic moments derived by Ming-Kuei Hu in 1962. They are mathematically proven to be invariant to 2D translation, scale scaling, rotation, and reflection. In orthopedic X-ray imaging, if a microscope rotates or zooms into a cell, its Hu Moments remain numerically identical, making them ideal for objective shape recognition."*
 
 ### Q2: *"How did you prevent data leakage during classifier training?"*
 > **Answer:** *"We enforced image-level separation before any feature extraction or synthetic degradation. If an original image was assigned to the test set, all versions of that image remained strictly quarantined in the test set. Training and testing were split with a fixed random seed (`seed=42`), ensuring the classifier was evaluated strictly on completely unseen biological specimens."*

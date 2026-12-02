@@ -27,7 +27,7 @@
 ### What It Means in Simple Words:
 Instead of looking at an image as pixels on a grid $(x, y)$, the Fourier Transform breaks it down into a combination of frequency waves $(u, v)$:
 - **Low Frequencies (Center):** Smooth backgrounds, large structures, overall brightness.
-- **High Frequencies (Outer Edges):** Sharp cell membranes, fine hairs, optical noise.
+- **High Frequencies (Outer Edges):** Sharp cortical bone fracture boundaries, fine hairs, optical noise.
 
 ### What We Built:
 1. **2D-FFT & Centering (`compute_2d_fft`):**
@@ -36,7 +36,7 @@ Instead of looking at an image as pixels on a grid $(x, y)$, the Fourier Transfo
    - Computes the log-compressed magnitude spectrum $S(u, v) = \log(1 + |F(u, v)|)$ and phase spectrum $\Phi(u, v)$.
 2. **Frequency Filters (Low-Pass vs. High-Pass):**
    - **Low-Pass Filter (LPF):** Allows only low frequencies within distance $D(u, v) \le D_0$ to pass through. Smooths out high-frequency noise.
-   - **High-Pass Filter (HPF):** Rejects the center DC component and allows only outer frequencies to pass. Strips solid background and isolates cell boundaries.
+   - **High-Pass Filter (HPF):** Rejects the center DC component and allows only outer frequencies to pass. Strips solid background and isolates cortical bone boundaries.
 3. **The Gibbs Ringing Phenomenon & 3 Filter Families:**
    - **Ideal LPF:** Has an abrupt cutoff. In the spatial domain, an abrupt frequency box turns into a 2D sinc function with oscillating sidelobes, creating visible ripple waves (ringing) around edges.
    - **Butterworth LPF ($n=2$):** Has a smooth sigmoid transition with minimal ringing.

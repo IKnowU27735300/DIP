@@ -1,12 +1,12 @@
 version: '3.8'
 
 services:
-  bioscan-app:
+  orthoscan-app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: bioscan-ai:latest
-    container_name: bioscan-ai-system
+    image: orthoscan-ai:latest
+    container_name: orthoscan-ai-system
     ports:
       - "5000:5000"
     environment:

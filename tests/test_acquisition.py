@@ -140,9 +140,9 @@ def test_dataset_inventory_scanner(tmp_path):
     assert res_empty["total_images"] == 0
 
     # Populate with synthetic images
-    pop_dir = tmp_path / "qbi_mock"
+    pop_dir = tmp_path / "bone_xray_mock"
     pop_dir.mkdir()
-    sub_dir = pop_dir / "samples"
+    sub_dir = pop_dir / "fracture"
     sub_dir.mkdir()
 
     img1 = np.ones((50, 50, 3), dtype=np.uint8) * 128
@@ -156,3 +156,4 @@ def test_dataset_inventory_scanner(tmp_path):
     assert res_pop["non_image_files"] == 1
     assert ".png" in res_pop["formats"]
     assert ".jpg" in res_pop["formats"]
+    assert res_pop["classes"].get("fracture") == 1

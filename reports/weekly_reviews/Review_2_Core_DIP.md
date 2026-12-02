@@ -3,7 +3,7 @@
 **Course:** DSC4019 – Digital Image Processing Mini Project | M.Tech Data Science  
 **Student:** Anish Inamadar  
 **Scheduled Date:** 27 November 2026 | **Assessment:** Review 2 (5 Marks)  
-**Primary Dataset (Locked):** Quantitative Bio-Imaging (QBI) Image Enhancement  
+**Primary Dataset (Locked):** Bone Fracture Dataset - Tibia and Fibula  
 
 ---
 
@@ -24,7 +24,7 @@
 ## Slide 2: Spatial Domain Contrast Enhancement
 - **Global Histogram Equalization (HE):**
   - Stretches global dynamic range: $s_k = (L - 1)\sum_{j=0}^k p_r(r_j)$.
-  - *Limitation Demonstrated:* Amplifies background detector noise in biological microscopy.
+  - *Limitation Demonstrated:* Amplifies background detector noise in biological radiographic X-ray imaging.
 - **Contrast Limited Adaptive Histogram Equalization (CLAHE):**
   - Tile grid partitioning ($8 \times 8$), local histogram clipping (clip limit $1.0 - 5.0$), and bilinear interpolation across tile boundaries.
   - *Color Preservation:* CLAHE executed strictly on $L^*$ (Luminance) in CIE LAB color space, preserving chromatic balance without saturation shifts.
@@ -36,7 +36,7 @@
   - Effective for Gaussian white noise and salt-and-pepper impulses.
 - **Bilateral Filtering:**
   - Joint domain-range formulation: $w = w_{\text{spatial}}(d) \times w_{\text{range}}(\Delta I)$.
-  - Preserves crisp cell membranes and subcellular borders while smoothing internal photon noise.
+  - Preserves crisp cortical bone fracture boundaries and subcellular borders while smoothing internal photon noise.
 - **High-Boost Unsharp Masking:**
   - $g(x, y) = f(x, y) + k \cdot [f(x, y) - f_{\text{blurred}}(x, y)]$.
   - Includes noise suppression thresholding to avoid sharpening sensor noise.

@@ -1,5 +1,5 @@
 # ==============================================================================
-# BioScan AI — Multi-Format DIP System Containerfile
+# OrthoScan AI — Tibia & Fibula Bone Fracture DIP System Containerfile
 # Course: DSC4019 Digital Image Processing | M.Tech Data Science
 # Student: Anish Inamadar
 # Merges Python DIP Backend with HTML/CSS/JS Frontend into a Single Deployable Image

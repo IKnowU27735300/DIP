@@ -13,7 +13,7 @@
 - **Weightage:** 5 Marks
 - **Key Deliverables Submitted:**
   1. Proposal Document: `reports/weekly_reviews/Review_1_Proposal.md`
-  2. Dataset Card: `docs/DATASET_CARD.md` (Locked: QBI Image Enhancement)
+  2. Dataset Card: `docs/DATASET_CARD.md` (Locked: Bone Fracture Dataset - Tibia and Fibula)
   3. Requirements Traceability Matrix: `docs/REQUIREMENTS_TRACEABILITY.md`
   4. Repository Architecture Blueprint: `docs/PROJECT_ARCHITECTURE.md`
   5. Presentation Deck: `reports/weekly_reviews/Review_1_Slides.md`
@@ -67,7 +67,7 @@
 - **Status:** PLANNED
 - **Weightage:** 5 Marks
 - **Planned Deliverables:**
-  1. Complete End-to-End Application tested on unseen QBI images.
+  1. Complete End-to-End Application tested on unseen Tibia & Fibula radiographs.
   2. Full Academic Report: `reports/final_report/FINAL_PROJECT_REPORT.md`.
   3. Technical Explanation Document: `docs/EXPLANATION_DOCUMENT.md`.
   4. Demo Script & Viva Preparation Guide: `docs/DEMO_SCRIPT.md`, `docs/VIVA_QUESTIONS.md`.

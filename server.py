@@ -82,13 +82,34 @@ def index():
 @app.route("/api/dataset/inventory", methods=["GET"])
 def get_inventory():
     inv = scan_dataset_inventory(RAW_DATA_DIR)
-    return jsonify(inv)
+    cls_filter = request.args.get("class")
+    limit = request.args.get("limit", type=int)
+
+    files = inv.get("files", [])
+    if cls_filter and cls_filter.lower() != "all":
+        files = [f for f in files if f.get("class", "").lower() == cls_filter.lower()]
+    if limit and limit > 0:
+        files = files[:limit]
+
+    return jsonify({
+        "status": inv.get("status"),
+        "directory": inv.get("directory"),
+        "total_images": inv.get("total_images", 0),
+        "non_image_files": inv.get("non_image_files", 0),
+        "formats": inv.get("formats", {}),
+        "classes": inv.get("classes", {}),
+        "total_size_mb": inv.get("total_size_mb", 0),
+        "filtered_count": len(files),
+        "files": files,
+        "message": inv.get("message", ""),
+    })
 
 
-@app.route("/api/dataset/image/<filename>", methods=["GET"])
+@app.route("/api/dataset/image/<path:filename>", methods=["GET"])
 def get_dataset_image(filename):
-    p = RAW_DATA_DIR / filename
-    if not p.exists() or not p.is_file():
+    base_resolved = RAW_DATA_DIR.resolve()
+    p = (base_resolved / filename).resolve()
+    if base_resolved not in p.parents or not p.exists() or not p.is_file():
         return jsonify({"error": "File not found"}), 404
     img, meta = load_image(p)
     b64 = array_to_base64_png(img)

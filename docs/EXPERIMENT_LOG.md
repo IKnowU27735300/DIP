@@ -4,7 +4,7 @@
 **Student:** Anish Inamadar  
 **Project:** AI-Based Intelligent Image Processing and Analysis System  
 
-All experiments must identify whether the input is original QBI, processed QBI, or synthetic degradation derived from QBI. Fixed random seed: `42`.
+All experiments must identify whether the input is original Tibia & Fibula radiograph, processed radiograph, or synthetic degradation derived from the dataset. Fixed random seed: `42`.
 
 ---
 

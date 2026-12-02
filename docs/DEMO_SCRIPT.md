@@ -19,15 +19,15 @@
 ### Minute 0:00 – 1:00 | Introduction & Scope (Tab 1: Overview)
 - **Speaker:** "Good morning/afternoon, esteemed faculty members. My name is Anish Inamadar. Today I am presenting our mini-project for DSC4019: the AI-Based Intelligent Image Processing and Analysis System."
 - **Action:** Show Tab 1 (*Project Overview & Blueprint*).
-- **Key Point:** Highlight the 8 mapped faculty requirements, the 4 review milestone schedule leading up to 24 Dec 2026, and the primary dataset lock to the Quantitative Bio-Imaging (QBI) dataset.
+- **Key Point:** Highlight the mapped faculty requirements, the 4 review milestone schedule leading up to 22 Dec 2026, and the primary dataset lock to the **Bone Fracture Dataset - Tibia and Fibula** (`2,000 fracture` + `127 normal` X-rays).
 
-### Minute 1:00 – 2:30 | Dataset Governance & Explorer (Tab 2: QBI Explorer)
-- **Action:** Switch to Tab 2 (*QBI Dataset Explorer*).
-- **Key Point:** Show the automated scanning engine (`src/acquisition.py:scan_dataset_inventory()`). Explain data governance: raw images remain strictly read-only and uncommitted, while evaluation pairs use transparent synthetic degradations to prevent false ground-truth claims.
+### Minute 1:00 – 2:30 | Dataset Governance & Explorer (Tab 2: Bone X-Ray Explorer)
+- **Action:** Switch to Tab 2 (*Tibia & Fibula Dataset Explorer*).
+- **Key Point:** Show the automated class-aware scanning engine (`src/acquisition.py:scan_dataset_inventory()`). Explain the key audit discovery: `fracture` images are `224x224`/`700x700` RGB PNGs, while `normal` images are high-resolution clinical Grayscale X-rays up to `4248x4909` px. Raw images remain strictly read-only and uncommitted.
 
 ### Minute 2:30 – 4:00 | Image Ingestion, Validation & Live Diagnostics (Tab 3)
 - **Action:** Switch to Tab 3 (*Image Acquisition & Ingestion*).
-- **Action:** Upload a sample bio-imaging TIFF/PNG image.
+- **Action:** Open a sample Tibia/Fibula X-ray (`fracture/0.png` or `normal/0.png`).
 - **Key Point:** Demonstrate real-time metadata calculation: width, height, channel count, dynamic range, bit depth, aspect ratio, and memory footprint.
 - **Action:** Show the interactive intensity histogram (RGB multi-channel or Grayscale distribution). Toggle the grayscale ingestion mode to demonstrate dynamic color conversion.
 

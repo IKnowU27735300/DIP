@@ -314,21 +314,27 @@ def scan_dataset_inventory(raw_dir: Union[str, Path] = RAW_DATA_DIR) -> Dict[str
             "message": f"Target directory does not exist: {target}"
         }
 
-    all_files = [p for p in target.rglob("*") if p.is_file()]
+    all_files = sorted([p for p in target.rglob("*") if p.is_file()], key=lambda p: str(p.relative_to(target)))
     image_files = [p for p in all_files if p.suffix.lower() in ALLOWED_EXTENSIONS]
 
     format_counts: Dict[str, int] = {}
+    class_counts: Dict[str, int] = {}
     file_records: List[Dict[str, Any]] = []
     total_bytes = 0
 
     for p in image_files:
         ext = p.suffix.lower()
         format_counts[ext] = format_counts.get(ext, 0) + 1
+        rel = p.relative_to(target)
+        rel_posix = rel.as_posix()
+        cls_name = rel.parts[0] if len(rel.parts) > 1 else "root"
+        class_counts[cls_name] = class_counts.get(cls_name, 0) + 1
         sz = p.stat().st_size
         total_bytes += sz
         file_records.append({
             "name": p.name,
-            "relative_path": str(p.relative_to(target)),
+            "class": cls_name,
+            "relative_path": rel_posix,
             "extension": ext,
             "size_kb": round(sz / 1024.0, 2),
         })
@@ -339,6 +345,7 @@ def scan_dataset_inventory(raw_dir: Union[str, Path] = RAW_DATA_DIR) -> Dict[str
         "total_images": len(image_files),
         "non_image_files": len(all_files) - len(image_files),
         "formats": format_counts,
+        "classes": class_counts,
         "total_size_mb": round(total_bytes / (1024 * 1024), 2),
         "files": file_records,
         "message": f"Discovered {len(image_files)} image files." if image_files else "Directory exists but contains no valid image files."

@@ -11,7 +11,7 @@
 ```mermaid
 flowchart TD
     subgraph S1["1. Data Acquisition & Validation"]
-        A1["Raw QBI Images (data/raw/qbi_image_enhancement/)"] --> B1["Image Ingestion Engine (src/acquisition.py)"]
+        A1["Raw Tibia & Fibula X-Rays (data/raw/bone_fracture_tibia_fibula/)"] --> B1["Image Ingestion Engine (src/acquisition.py)"]
         A2["Interactive User Upload (app.py)"] --> B1
         B1 --> C1{"File Validation"}
         C1 -->|"Invalid / Corrupt"| E1["ImageAcquisitionError"]

@@ -1,22 +1,22 @@
-# Dataset Card: QBI Image Enhancement
+# Dataset Card: Bone Fracture Dataset - Tibia and Fibula
 
 **Course:** DSC4019 – Digital Image Processing Mini Project | M.Tech Data Science  
 **Student:** Anish Inamadar  
-**Date of Record:** 7 November 2026  
-**Status:** Ingestion Pipeline Configured (Awaiting local uncompressed download)  
+**Date of Record:** 2 December 2026  
+**Status:** Verified & Extracted Locally (`2,127` PNG Radiographs)
 
 ---
 
 ## 1. Dataset Provenance & Overview
 
-- **Dataset Title:** QBI Image Enhancement
-- **Kaggle Slug:** `kmader/qbi-image-enhancement`
-- **Owner / Author:** Kevin Mader (`kmader`)
-- **Dataset URL:** [https://www.kaggle.com/datasets/kmader/qbi-image-enhancement](https://www.kaggle.com/datasets/kmader/qbi-image-enhancement)
-- **Domain:** Quantitative Bio-Imaging (QBI), Microscopy, and Bio-Medical Imaging
-- **Access / Ingestion Date:** 7 November 2026
-- **License:** Open Access / Creative Commons / Public Domain (as specified on Kaggle)
-- **Primary Use Case in DSC4019:** Evaluating classical and advanced digital image processing algorithms (contrast enhancement, adaptive equalization, spatial denoising, frequency filtering, segmentation, and feature characterization) on quantitative bio-imaging data.
+- **Dataset Title:** Bone Fracture Dataset - Tibia and Fibula
+- **Source / Assignment:** Faculty-Assigned Clinical Orthopedic X-Ray Archive (`Bone Facture Dataset - Tiba and Fibula.zip`)
+- **Domain:** Orthopedic Medical Imaging — Lower-Limb Radiographs (Tibia & Fibula)
+- **File Format:** 100% PNG (`.png`) across `fracture` and `normal` directories, plus `bone.txt` count manifest
+- **Total Images:** **2,127 radiographs** (~349.52 MB uncompressed)
+  - **`fracture` class:** **2,000 PNGs** (3-channel RGB PNGs; 1,660 at $224 \times 224$ px and 340 at $700 \times 700$ px)
+  - **`normal` class:** **127 PNGs** (1-channel 8-bit Grayscale `L` PNGs; high-resolution clinical radiographs ranging from $1352 \times 803$ px up to $4248 \times 4909$ px)
+- **Primary Use Case in DSC4019:** Evaluating classical and advanced digital image processing pipelines (standardization, contrast enhancement/CLAHE, spatial/frequency denoising, cortical bone edge detection, morphology, GLCM trabecular texture, and imbalanced classification baselines).
 
 ---
 
@@ -26,57 +26,33 @@
 s:\CODE\DIP\
 └── data/
     ├── raw/
-    │   └── qbi_image_enhancement/    <-- Immutable source images (read-only, Git ignored)
-    ├── processed/                    <-- Standardized, color-converted, resized assets
-    └── experiments/                  <-- Synthetic degradation benchmark pairs (seed=42)
+    │   └── bone_fracture_tibia_fibula/   <-- Immutable source X-rays (read-only, Git ignored)
+    │       ├── fracture/                 <-- 2,000 PNGs
+    │       ├── normal/                   <-- 127 PNGs
+    │       └── bone.txt                  <-- Directory count manifest
+    ├── processed/                        <-- Standardized, color-converted, resized assets
+    └── experiments/                      <-- Controlled benchmark pairs (seed=42)
 ```
 
 ### Reproducible Ingestion Rules:
-1. **Source Immutability:** Files placed in `data/raw/qbi_image_enhancement/` are treated as strictly read-only. No script modifies or overwrites raw data in place.
-2. **Version Control Exclusion:** Raw images are strictly excluded from Git commits via `.gitignore`.
-3. **Automated Verification:** The project provides an automated scan utility (`src/acquisition.py:scan_dataset_inventory()`) and verification script (`scripts/download_qbi_dataset.py`) to catalog file counts, file formats, dimension distributions, and byte sizes.
+1. **Source Immutability:** Files in `data/raw/bone_fracture_tibia_fibula/` are strictly read-only.
+2. **Version Control Exclusion:** Raw images are excluded from Git commits via `.gitignore`.
+3. **Automated Verification:** `src/acquisition.py:scan_dataset_inventory()` and `scripts/verify_dataset.py` recursively inspect both class folders and report counts, sizes, and extensions.
+4. **High-Resolution Guardrail:** `MAX_IMAGE_DIMENSION` in `config.py` is set to `8192` px so that large clinical normal radiographs (up to `4248 x 4909` px) ingest cleanly without rejection.
 
 ---
 
-## 3. Dataset Characteristics & Bio-Imaging Properties
+## 3. Observed Dataset Characteristics & DIP Challenges
 
-Bio-imaging data presents unique digital image processing challenges that make it an ideal testbed for DSC4019:
-- **Uneven Illumination / Autofluorescence:** Low dynamic range in regions of interest coupled with bright background autofluorescence requires localized contrast adjustment (CLAHE) rather than standard global histogram equalization.
-- **Poisson & Gaussian Noise:** Photomultiplier detector noise and low-photon microscopy imaging introduce Poisson-Gaussian mixed noise, requiring edge-preserving smoothing (Bilateral and Non-Local Means).
-- **Complex Textures & Fine Boundaries:** Cellular structures and fibrous textures require multi-directional Gray-Level Co-occurrence Matrix (GLCM) analysis and spatial frequency filtering (Butterworth/Gaussian band-pass).
+Auditing all 2,127 images revealed critical real-world DIP challenges:
+1. **Cross-Class Channel & Resolution Mismatch:** `fracture` PNGs are 3-channel RGB (`224x224` or `700x700`), whereas `normal` PNGs are 1-channel Grayscale (`L`, up to `4248x4909`). Week 01 preprocessing (`convert_color_space` and `resize_image` with aspect-ratio preservation) is essential to unify both classes without distorting bone geometry.
+2. **Severe Class Imbalance (15.75 : 1):** With `2,000` fracture vs. `127` normal radiographs, any downstream classifier (Week 05) must use patient/image-level stratified splitting, balanced class weights, and macro-F1 / PR-AUC reporting rather than raw accuracy alone.
+3. **Quantum X-Ray Noise & Variable Exposure:** Radiographs vary in dark-background exposure and soft-tissue scatter, motivating local contrast enhancement (CLAHE) and edge-preserving denoising (Week 02) to highlight hairline cortical fractures without blurring fracture gaps.
 
 ---
 
 ## 4. Evaluation Strategy & Data Splits
 
-### A. Paired Reference Benchmark (Full-Reference Evaluation):
-- Real bio-imaging datasets often do not provide paired "noise-free" ground truth for every acquisition.
-- To enable rigorous full-reference evaluation (**PSNR** and **SSIM**), representative high-quality QBI images will serve as clean references, and controlled synthetic degradations (Gaussian additive noise $\sigma \in [10, 50]$, Poisson photon noise, Gaussian blur with varying kernel sizes, and contrast reduction) will be generated with a fixed seed (`seed=42`).
-- **Transparency Statement:** All synthetic degradation pairs will be strictly and explicitly labeled in all tables, plots, and reports to uphold academic integrity.
-
-### B. Real Degradation Assessment (No-Reference Evaluation):
-- On un-augmented raw QBI images, objective no-reference quality metrics will be computed:
-  - **Tenengrad Focus Measure:** Gradient-based sharpness index.
-  - **Spatial Frequency Sharpness Index:** High-frequency energy proportion.
-  - **Information Entropy:** Measuring information content across intensity bins.
-  - **Contrast & Dynamic Range Span:** Measuring standard deviation and dynamic range coverage.
-
-### C. Partitioning & Leakage Prevention:
-- Any feature extraction or machine-learning-based classification (e.g., degradation severity classification) will be split at the **original image level** (70% Train, 15% Validation, 15% Test) *prior* to any augmentation or degradation generation, preventing data leakage.
-
----
-
-## 5. Download & Ingestion Instructions
-
-### Option 1: Manual Web Ingestion (Recommended)
-1. Navigate to: `https://www.kaggle.com/datasets/kmader/qbi-image-enhancement`
-2. Download the archive.
-3. Extract archive contents into `s:\CODE\DIP\data\raw\qbi_image_enhancement\`.
-4. Run `python scripts/download_qbi_dataset.py` to confirm verification.
-
-### Option 2: Automated Kaggle CLI
-1. Configure `~/.kaggle/kaggle.json` with your Kaggle API key.
-2. Execute:
-   ```bash
-   kaggle datasets download -d kmader/qbi-image-enhancement -p data/raw/qbi_image_enhancement/ --unzip
-   ```
+- **Full-Reference Benchmarks (PSNR / SSIM):** Generated from clean high-resolution radiographs subjected to controlled synthetic noise/blur (`seed=42`) with explicit disclosure.
+- **No-Reference Metrics:** Tenengrad focus measure, Shannon entropy, and contrast span on raw original X-rays.
+- **Zero-Leakage Splits:** Stratified split (70% Train / 15% Validation / 15% Test) performed strictly at the original radiograph level *before* any augmentation or feature extraction.

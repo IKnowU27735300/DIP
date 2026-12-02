@@ -5,7 +5,7 @@
 **Project Title:** AI-Based Intelligent Image Processing and Analysis System  
 **Milestone:** Review 2 (Core DIP Implementation) | **Date:** 27 November 2026  
 **Assessment Weightage:** 5 Marks (Cumulative: 10 / 20 Marks)  
-**Primary Dataset (Locked):** QBI Image Enhancement (`kmader/qbi-image-enhancement`)  
+**Primary Dataset (Locked):** Bone Fracture Dataset - Tibia and Fibula (`2,000 fracture` + `127 normal` X-Rays)  
 
 ---
 
@@ -26,7 +26,7 @@ This interim report documents the complete design, algorithmic formulation, impl
 #### Global Histogram Equalization (HE):
 Global HE linearizes the Cumulative Distribution Function (CDF) across the entire intensity spectrum $[0, L-1]$ where $L = 256$:
 $$p_r(r_k) = \frac{n_k}{M \cdot N}, \quad s_k = T(r_k) = (L - 1) \sum_{j=0}^{k} p_r(r_j)$$
-*Limitation in Bio-Imaging:* Large background areas (autofluorescence or empty slide regions) form massive histogram peaks. Global equalization forces these peaks to stretch across the full dynamic range, causing severe background noise over-amplification.
+*Limitation in Orthopedic X-Ray:* Large background areas (autofluorescence or empty slide regions) form massive histogram peaks. Global equalization forces these peaks to stretch across the full dynamic range, causing severe background noise over-amplification.
 
 #### Contrast Limited Adaptive Histogram Equalization (CLAHE):
 CLAHE resolves this by:

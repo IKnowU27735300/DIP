@@ -13,17 +13,17 @@
 - **Critical Detail:** OpenCV natively reads and decodes color images in **BGR** channel order (Blue, Green, Red), whereas Matplotlib and Streamlit expect **RGB** order. Our ingestion module (`src/acquisition.py`) systematically converts loaded BGR arrays to canonical RGB via `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)` to prevent color inversion artifacts.
 
 ### Q2: What is bit depth, and why does standard 8-bit quantization matter?
-- **Answer:** Bit depth indicates the number of bits utilized to represent the intensity of each pixel channel. An 8-bit unsigned integer (`uint8`) allows $2^8 = 256$ discrete intensity levels spanning $[0, 255]$. In microscopy (e.g., 16-bit TIFF files spanning $[0, 65535]$), standard displays cannot render 16 bits directly. Our module standardizes 16-bit data to 8-bit dynamic range using min-max scaling:
+- **Answer:** Bit depth indicates the number of bits utilized to represent the intensity of each pixel channel. An 8-bit unsigned integer (`uint8`) allows $2^8 = 256$ discrete intensity levels spanning $[0, 255]$. In high-dynamic-range medical imaging (e.g., 12-bit/16-bit DICOM or TIFF radiographs spanning $[0, 65535]$), standard displays cannot render >8 bits directly. Our module standardizes 16-bit data to 8-bit dynamic range using min-max scaling:
 $$I_{8\text{-bit}} = \text{round}\left( \frac{I - I_{\min}}{I_{\max} - I_{\min}} \times 255 \right)$$
 
 ---
 
 ## 2. Spatial Domain Enhancement & Filtering
 
-### Q3: Why does standard Global Histogram Equalization fail on microscopy images, and how does CLAHE resolve this?
+### Q3: Why does standard Global Histogram Equalization fail on orthopedic X-ray images, and how does CLAHE resolve this?
 - **Answer:** Standard Global Histogram Equalization computes the Cumulative Distribution Function (CDF) across the entire image and stretches the histogram globally:
 $$s_k = T(r_k) = (L - 1) \sum_{j=0}^{k} p_r(r_j)$$
-In bio-imaging, large homogeneous background regions create massive peaks in the histogram. Equalizing globally forces these background peaks to spread over a wide dynamic range, severely amplifying background sensor noise and washing out low-contrast foreground features.
+In orthopedic X-rays, huge dark air backgrounds create massive peaks near intensity $0$. Equalizing globally forces the dark air background to brighten dramatically, amplifying quantum noise and washing out subtle hairline bone fracture details.
 - **CLAHE (Contrast Limited Adaptive Histogram Equalization)** solves this by:
   1. Dividing the image into contextual non-overlapping local tiles (e.g., $8 \times 8$).
   2. Calculating local histograms for each tile.
@@ -83,5 +83,5 @@ The inverse Fourier transform of a 2D rectangular box function is a 2D sinc func
     *Limitation:* MSE treats every pixel error identically regardless of human perception or structural alignment. A small spatial shift can produce a terrible PSNR despite perfect visual quality.
   - **SSIM (Structural Similarity Index Measure):** Separates luminance $l(x,y)$, contrast $c(x,y)$, and structural correlation $s(x,y)$:
     $$\text{SSIM}(x, y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}$$
-    SSIM aligns much better with perceived visual quality in bio-imaging.
-  - *Academic Honesty Rule:* Both PSNR and SSIM require an exact clean reference image. For raw QBI images lacking ground-truth clean pairs, we use no-reference metrics (Tenengrad gradient sharpness and Shannon entropy).
+    SSIM aligns much better with perceived visual quality in orthopedic radiographs.
+  - *Academic Honesty Rule:* Both PSNR and SSIM require an exact clean reference image. For raw clinical X-rays lacking ground-truth clean pairs, we use no-reference metrics (Tenengrad gradient sharpness and Shannon entropy).

@@ -21,6 +21,7 @@ htmlcov/
 .idea/
 *.log
 
-# Large temporary scratch files
+# Large temporary scratch files and archives
 .user_uploaded/
 scratch/
+*.zip

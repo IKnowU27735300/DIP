@@ -66,7 +66,7 @@ All deliverables required by the university curriculum across the 4 compulsory r
 | Deliverable / Standard | Faculty Requirement | Status on 22 Dec 2026 |
 | :--- | :--- | :--- |
 | **Integrated Application** | One integrated Streamlit app covering all modules | **100% Operational (`app.py`)** |
-| **Locked Primary Dataset** | QBI Image Enhancement (`kmader/qbi-image-enhancement`) | **Documented in `DATASET_CARD.md`** |
+| **Locked Primary Dataset** | Bone Fracture Dataset - Tibia and Fibula (`2,000 fracture` + `127 normal` PNGs) | **Documented in `DATASET_CARD.md`** |
 | **Spatial Processing** | HE, CLAHE in LAB space, Gaussian/Bilateral denoising, Unsharp Masking | **100% Implemented & Tested** |
 | **Frequency Processing** | 2D-FFT, Butterworth/Gaussian filters, IDFT, Gibbs analysis, Wavelets | **100% Implemented & Tested** |
 | **Segmentation & Features**| Otsu, Canny, Morphology, Watershed, GLCM textures, Hu moments | **100% Implemented & Tested** |

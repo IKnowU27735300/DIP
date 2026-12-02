@@ -1,4 +1,4 @@
-# BioScan AI — Docker Containerization & Web Deployment Guide
+# OrthoScan AI — Docker Containerization & Web Deployment Guide
 **Course:** DSC4019 – Digital Image Processing Mini Project  
 **Candidate:** Anish Inamadar (M.Tech Data Science)  
 **Submission Target:** 22 Dec 2026  
@@ -23,12 +23,12 @@ When containerized into a single Docker image, **both the frontend and backend r
 ### Build the Image
 Open your terminal in the project directory (`s:\CODE\DIP`) and run:
 ```bash
-docker build -t bioscan-ai:latest .
+docker build -t orthoscan-ai:latest .
 ```
 
 ### Run the Container
 ```bash
-docker run -d -p 5000:5000 --name bioscan-container bioscan-ai:latest
+docker run -d -p 5000:5000 --name orthoscan-container orthoscan-ai:latest
 ```
 Open your browser at: **`http://localhost:5000`**
 
@@ -66,7 +66,7 @@ Vercel is primarily built for serverless frontend applications (Next.js, React, 
 #### How to use Vercel smoothly with this project:
 
 **Recommended Hybrid Pattern:**
-1. Host your Dockerized Python DIP API on **Render** or **Railway** (free URL e.g. `https://bioscan-api.onrender.com`).
+1. Host your Dockerized Python DIP API on **Render** or **Railway** (free URL e.g. `https://orthoscan-api.onrender.com`).
 2. Host the `frontend/` folder on **Vercel** with zero server load, and configure `app.js` to send requests to your Render backend URL.
 
 **Direct Vercel Deployment (Alternative):**

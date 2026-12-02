@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BioScan AI — Week 01 DIP Pipeline (Anish Inamadar)</title>
+  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Week 01)</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,10 +13,10 @@
   <!-- TOP NAVIGATION HEADER -->
   <header class="app-header">
     <div class="header-brand">
-      <div class="logo-badge">🔬</div>
+      <div class="logo-badge">🦴</div>
       <div>
-        <h1>BioScan AI <span class="tag">DSC4019</span></h1>
-        <p class="subtitle">AI-Based Intelligent Image Processing and Analysis System | Week 01 Scope</p>
+        <h1>OrthoScan AI <span class="tag">DSC4019</span></h1>
+        <p class="subtitle">AI-Based Intelligent Image Processing & Analysis System | Tibia & Fibula Bone Fracture Dataset</p>
       </div>
     </div>
     <div class="header-meta">
@@ -27,6 +27,10 @@
       <div class="meta-item">
         <span class="meta-label">Submission Target</span>
         <span class="meta-val highlight">22 Dec 2026</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Locked Dataset</span>
+        <span class="meta-val" style="color: #60a5fa;">Tibia & Fibula X-Rays</span>
       </div>
       <div class="meta-item">
         <span class="meta-label">Active Milestone</span>
@@ -43,7 +47,7 @@
       <div class="nav-section">
         <label class="section-title">WEEK 01 MODULES</label>
         <div class="tab-btn-group">
-          <button class="tab-btn active" data-tab="tab-dataset">📁 1. QBI Dataset Explorer</button>
+          <button class="tab-btn active" data-tab="tab-dataset">📁 1. Bone X-Ray Dataset Explorer</button>
           <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation</button>
           <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing</button>
           <button class="tab-btn" data-tab="tab-locked">🔒 4. Upcoming Weeks (Locked)</button>
@@ -52,10 +56,10 @@
 
       <!-- ACTIVE IMAGE INGESTION / SELECTOR -->
       <div class="control-box">
-        <label class="section-title">SPECIMEN SELECTOR</label>
+        <label class="section-title">RADIOGRAPH SELECTOR</label>
         <div class="upload-area" id="dropArea">
           <div class="upload-icon">📤</div>
-          <p>Drag & Drop Image or <span class="browse-link">Browse</span></p>
+          <p>Drag & Drop X-Ray or <span class="browse-link">Browse</span></p>
           <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp" hidden>
         </div>
         <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
@@ -63,9 +67,20 @@
         </p>
 
         <div class="sample-picker">
-          <span class="picker-label">Or Pick a QBI Dataset Specimen:</span>
+          <span class="picker-label">Filter Class (2,127 Radiographs):</span>
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;" id="classFilterGroup">
+            <button class="specimen-chip active" data-cls="fracture">Fracture (2000)</button>
+            <button class="specimen-chip" data-cls="normal">Normal (127)</button>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label for="specimenDropdown" style="font-size: 0.75rem;">Jump to Any Radiograph:</label>
+            <select id="specimenDropdown" style="width: 100%;"></select>
+          </div>
+
+          <span class="picker-label">Quick Sample Chips:</span>
           <div class="specimen-tags" id="specimenList">
-            <button class="specimen-chip loading">Scanning dataset/raw...</button>
+            <button class="specimen-chip loading">Scanning dataset...</button>
           </div>
         </div>
       </div>
@@ -76,7 +91,7 @@
         <div id="datasetControls" class="module-controls">
           <label class="section-title">TOPIC 1: DATASET INSPECTION</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.8rem;">
-            Explore the Quantitative Bio-Imaging (QBI) microscopy repository. Inspect pixel data, formats, and channel distributions.
+            Explore the Bone Fracture Dataset (Tibia & Fibula): 2,000 fracture X-rays and 127 normal high-res radiographs. Inspect pixel data, formats, and intensity distributions.
           </p>
           <button class="action-btn secondary" id="refreshInventoryBtn">🔄 Re-scan Dataset Inventory</button>
         </div>
@@ -90,7 +105,7 @@
             </label>
           </div>
           <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.5rem;">
-            Enforces file extension validation, checks for 50MB size ceiling, and handles corrupted headers gracefully with custom DIP exception handling.
+            Enforces file extension validation, checks 50MB size ceiling, supports up to 8192 px high-res radiographs, and traps corrupted headers cleanly.
           </p>
         </div>
 
@@ -203,7 +218,7 @@
       <!-- HUD STATUS BAR -->
       <section class="hud-bar">
         <div class="hud-card">
-          <span class="hud-label">Specimen</span>
+          <span class="hud-label">Radiograph</span>
           <span class="hud-val" id="hudName">None</span>
         </div>
         <div class="hud-card">
@@ -231,21 +246,21 @@
           <div class="viewport-card">
             <div class="viewport-header">
               <h3>Interactive Split Comparison (Before vs. After)</h3>
-              <span class="badge" id="opBadge">Original Specimen</span>
+              <span class="badge" id="opBadge">Original Radiograph</span>
             </div>
 
             <!-- COMPARISON SLIDER CONTAINER -->
             <div class="comparison-container" id="comparisonWrapper">
-              <img id="imgBefore" src="" alt="Original Specimen">
+              <img id="imgBefore" src="" alt="Original Radiograph">
               <div class="img-after-wrapper" id="imgAfterWrapper">
-                <img id="imgAfter" src="" alt="Processed Specimen">
+                <img id="imgAfter" src="" alt="Processed Radiograph">
               </div>
               <div class="slider-handle" id="sliderHandle">
                 <div class="handle-line"></div>
                 <div class="handle-circle">↔</div>
               </div>
             </div>
-            <p class="slider-hint">Drag slider left/right to compare original microscopy with transformed output.</p>
+            <p class="slider-hint">Drag slider left/right to compare original Tibia & Fibula radiograph with transformed output.</p>
           </div>
 
           <!-- INTENSITY HISTOGRAM CANVAS -->
@@ -280,7 +295,7 @@
         <!-- METADATA BREAKDOWN TABLE -->
         <section class="viewport-card full-width" style="margin-top: 1.5rem;">
           <div class="viewport-header">
-            <h3>Detailed Specimen Metadata & Validation Metrics</h3>
+            <h3>Detailed Radiograph Metadata & Validation Metrics</h3>
             <span class="badge">ISO/DIP Standard</span>
           </div>
           <table class="meta-table">
@@ -315,8 +330,8 @@
             <div class="roadmap-card active">
               <div class="roadmap-info">
                 <h4>✅ Week 01: Image Acquisition & Preprocessing</h4>
-                <p><strong>Topic 1:</strong> Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction.<br>
-                   <strong>Topic 2:</strong> Color space conversions (RGB $\leftrightarrow$ Gray/HSV/LAB/YCrCb), proportional aspect-ratio resizing, dynamic range normalization.</p>
+                <p><strong>Topic 1:</strong> Multi-format ingestion (.png, .tif, .jpg, .bmp), corruption checks, 50MB ceiling, metadata extraction, Bone Fracture dataset inventory (`fracture`: 2000, `normal`: 127).<br>
+                   <strong>Topic 2:</strong> Color space standardization (RGB $\leftrightarrow$ Gray/HSV/LAB/YCrCb), proportional aspect-ratio resizing, dynamic range normalization.</p>
               </div>
               <span class="status-pill done">Active & Completed</span>
             </div>
@@ -325,7 +340,7 @@
             <div class="roadmap-card locked">
               <div class="roadmap-info">
                 <h4>🔒 Week 02: Spatial Filtering & Contrast Enhancement</h4>
-                <p><strong>Topic 1:</strong> Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking.<br>
+                <p><strong>Topic 1:</strong> Spatial noise reduction (Gaussian, Median, Bilateral edge-preserving filter) & Unsharp Masking for fracture edge clarity.<br>
                    <strong>Topic 2:</strong> Global Histogram Equalization (HE) and Contrast Limited Adaptive Histogram Equalization (CLAHE).</p>
               </div>
               <span class="status-pill locked">Locked</span>
@@ -345,7 +360,7 @@
             <div class="roadmap-card locked">
               <div class="roadmap-info">
                 <h4>🔒 Week 04: Image Segmentation & Morphology</h4>
-                <p><strong>Topic 1:</strong> Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny edge detection.<br>
+                <p><strong>Topic 1:</strong> Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone edge detection.<br>
                    <strong>Topic 2:</strong> Mathematical morphology (Erosion, Dilation, Morphological Opening & Closing with elliptical kernels).</p>
               </div>
               <span class="status-pill locked">Locked</span>
@@ -355,8 +370,8 @@
             <div class="roadmap-card locked">
               <div class="roadmap-info">
                 <h4>🔒 Week 05: Feature Extraction, Intelligent Analytics & Viva Defense</h4>
-                <p><strong>Topic 1:</strong> Morphometric contour features, color moment statistics, Gray-Level Co-occurrence Matrix (GLCM) texture.<br>
-                   <strong>Topic 2:</strong> Scoped biomedical quality classifier baseline, quantitative evaluation metrics, and final viva review pack.</p>
+                <p><strong>Topic 1:</strong> Morphometric contour features, intensity moment statistics, Gray-Level Co-occurrence Matrix (GLCM) trabecular texture.<br>
+                   <strong>Topic 2:</strong> Scoped Fracture vs. Normal classifier baseline, quantitative evaluation metrics, and final viva review pack.</p>
               </div>
               <span class="status-pill locked">Locked</span>
             </div>

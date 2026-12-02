@@ -1,11 +1,14 @@
 /**
- * BioScan AI — Week 01 Interactive Frontend Logic.
+ * OrthoScan AI — Week 01 Interactive Frontend Logic.
  * Course: DSC4019 Digital Image Processing | M.Tech Data Science
+ * Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Rays)
  * Student: Anish Inamadar
  */
 
 document.addEventListener("DOMContentLoaded", () => {
   // Global Application State
+  let allInventoryFiles = [];
+  let activeClass = "fracture";
   let currentImageBase64 = null;
   let currentProcessedBase64 = null;
   let currentMetadata = null;
@@ -14,8 +17,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const dropArea = document.getElementById("dropArea");
   const fileInput = document.getElementById("fileInput");
   const specimenList = document.getElementById("specimenList");
+  const specimenDropdown = document.getElementById("specimenDropdown");
+  const classFilterBtns = document.querySelectorAll("#classFilterGroup .specimen-chip");
   const refreshInventoryBtn = document.getElementById("refreshInventoryBtn");
-  const ingestAsGray = document.getElementById("ingestAsGray");
 
   // Comparison Viewport
   const imgBefore = document.getElementById("imgBefore");
@@ -76,43 +80,91 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const res = await fetch("/api/dataset/inventory");
       const data = await res.json();
-      specimenList.innerHTML = "";
+      allInventoryFiles = data.files || [];
 
-      if (data.files && data.files.length > 0) {
-        data.files.forEach((file, index) => {
-          const btn = document.createElement("button");
-          btn.className = "specimen-chip";
-          btn.textContent = file.name;
-          btn.title = `Format: ${file.extension}, Size: ${file.size_kb} KB`;
-          btn.addEventListener("click", () => loadSpecimen(file.name, btn));
-          specimenList.appendChild(btn);
-
-          // Auto-load first specimen as initial preview
-          if (index === 0) {
-            loadSpecimen(file.name, btn);
-          }
+      if (data.classes) {
+        classFilterBtns.forEach(btn => {
+          const cls = btn.getAttribute("data-cls");
+          const count = data.classes[cls] ?? 0;
+          const label = cls.charAt(0).toUpperCase() + cls.slice(1);
+          btn.textContent = `${label} (${count})`;
         });
-      } else {
-        specimenList.innerHTML = `<span class="picker-label">No raw images found in data/raw</span>`;
       }
+
+      renderClassSpecimens(activeClass, true);
     } catch (err) {
       console.error("Failed to load inventory:", err);
       specimenList.innerHTML = `<span class="picker-label">Error loading dataset</span>`;
     }
   }
 
-  async function loadSpecimen(filename, activeBtn = null) {
-    document.querySelectorAll(".specimen-chip").forEach(c => c.classList.remove("active"));
+  function renderClassSpecimens(cls, autoLoadFirst = false) {
+    activeClass = cls;
+    const filtered = allInventoryFiles.filter(f => f.class === cls);
+
+    // Populate Jump Dropdown (all items in selected class)
+    specimenDropdown.innerHTML = "";
+    filtered.forEach(file => {
+      const opt = document.createElement("option");
+      opt.value = file.relative_path;
+      opt.textContent = `${file.relative_path} (${file.size_kb} KB)`;
+      specimenDropdown.appendChild(opt);
+    });
+
+    // Populate Quick Sample Chips (first 8 representative radiographs)
+    specimenList.innerHTML = "";
+    const quickSamples = filtered.slice(0, 8);
+    if (quickSamples.length > 0) {
+      quickSamples.forEach((file, index) => {
+        const btn = document.createElement("button");
+        btn.className = "specimen-chip";
+        btn.textContent = file.relative_path;
+        btn.title = `Class: ${file.class}, Size: ${file.size_kb} KB`;
+        btn.addEventListener("click", () => {
+          specimenDropdown.value = file.relative_path;
+          loadSpecimen(file.relative_path, btn);
+        });
+        specimenList.appendChild(btn);
+
+        if (autoLoadFirst && index === 0) {
+          specimenDropdown.value = file.relative_path;
+          loadSpecimen(file.relative_path, btn);
+        }
+      });
+    } else {
+      specimenList.innerHTML = `<span class="picker-label">No radiographs found in class '${cls}'</span>`;
+    }
+  }
+
+  classFilterBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      classFilterBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderClassSpecimens(btn.getAttribute("data-cls"), true);
+    });
+  });
+
+  if (specimenDropdown) {
+    specimenDropdown.addEventListener("change", () => {
+      if (specimenDropdown.value) {
+        loadSpecimen(specimenDropdown.value, null);
+      }
+    });
+  }
+
+  async function loadSpecimen(relativePath, activeBtn = null) {
+    document.querySelectorAll("#specimenList .specimen-chip").forEach(c => c.classList.remove("active"));
     if (activeBtn) activeBtn.classList.add("active");
 
     try {
-      const res = await fetch(`/api/dataset/image/${filename}`);
+      const res = await fetch(`/api/dataset/image/${relativePath}`);
       const data = await res.json();
-      setImageState(data.image, data.image, data.metadata, filename);
-      opBadge.textContent = "Original Specimen";
+      if (data.error) throw new Error(data.error);
+      setImageState(data.image, data.image, data.metadata, relativePath);
+      opBadge.textContent = `Original (${relativePath})`;
       channelDecompSection.classList.add("hidden");
     } catch (err) {
-      alert("Error loading specimen: " + err);
+      alert("Error loading radiograph: " + err);
     }
   }
 
@@ -123,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------------------------------------------------------------------------
   // 2. STATE & VIEWPORT MANAGEMENT
   // ---------------------------------------------------------------------------
-  function setImageState(origB64, procB64, meta, filename = "Custom Image", latency = 0.0) {
+  function setImageState(origB64, procB64, meta, filename = "Custom X-Ray", latency = 0.0) {
     currentImageBase64 = origB64;
     currentProcessedBase64 = procB64;
     currentMetadata = meta;
@@ -150,19 +202,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderMetadataTable(meta) {
     const academicNotes = {
-      filename: "Source file identifier in QBI dataset or user upload",
+      filename: "Source file identifier in Tibia & Fibula dataset or user upload",
       format: "Raster encoding format validated against allowed extensions",
       width: "Horizontal spatial dimension (number of columns M)",
       height: "Vertical spatial dimension (number of rows N)",
-      channels: "Spectral band depth (1 = Grayscale luminance, 3 = RGB color)",
+      channels: "Spectral band depth (1 = Grayscale radiograph, 3 = RGB-encoded PNG)",
       color_mode: "Color model representation in memory",
       dtype: "Numerical data type representation per pixel (typically uint8)",
-      min_intensity: "Lower dynamic range boundary (0 represents pure black)",
-      max_intensity: "Upper dynamic range boundary (255 represents saturation)",
+      min_intensity: "Lower dynamic range boundary (0 represents dark X-ray background)",
+      max_intensity: "Upper dynamic range boundary (255 represents dense cortical bone)",
       aspect_ratio: "Proportional aspect ratio (Width / Height)",
       memory_size_kb: "Raw uncompressed memory array footprint in memory",
-      mean_intensity: "First statistical moment: overall illumination level",
-      std_intensity: "Second central moment: global contrast spread"
+      mean_intensity: "First statistical moment: overall radiograph exposure level",
+      std_intensity: "Second central moment: global bone-to-tissue contrast spread"
     };
 
     let rowsHtml = "";
@@ -216,7 +268,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const tabId = btn.getAttribute("data-tab");
 
-      // Hide all module control panels
       datasetControls.classList.add("hidden");
       ingestionControls.classList.add("hidden");
       prepControls.classList.add("hidden");
@@ -280,7 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
 
-      document.querySelectorAll(".specimen-chip").forEach(c => c.classList.remove("active"));
+      document.querySelectorAll("#specimenList .specimen-chip").forEach(c => c.classList.remove("active"));
       setImageState(data.image, data.image, data.metadata, data.filename);
       opBadge.textContent = "Ingested & Validated";
       channelDecompSection.classList.add("hidden");
@@ -299,7 +350,6 @@ document.addEventListener("DOMContentLoaded", () => {
     panelNormalize.classList.toggle("hidden", val !== "normalize");
   });
 
-  // Color space formula note dynamic update
   targetColorSpace.addEventListener("change", () => {
     const s = targetColorSpace.value;
     if (s === "GRAY") {
@@ -315,7 +365,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Resizing mode controls
   resizeScale.addEventListener("change", () => {
     const isCustom = resizeScale.value === "custom";
     customResizeInputs.classList.toggle("hidden", !isCustom);
@@ -324,9 +373,8 @@ document.addEventListener("DOMContentLoaded", () => {
   targetW.addEventListener("input", () => targetWVal.textContent = targetW.value + " px");
   targetH.addEventListener("input", () => targetHVal.textContent = targetH.value + " px");
 
-  // Apply Preprocessing Button
   applyPrepBtn.addEventListener("click", async () => {
-    if (!currentImageBase64) return alert("Please select or upload an image first.");
+    if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
 
     const mode = prepMode.value;
 
@@ -344,7 +392,6 @@ document.addEventListener("DOMContentLoaded", () => {
         setImageState(currentImageBase64, data.processed_image, data.metadata, `Transformed (${space})`, data.latency_ms);
         opBadge.textContent = `Color Space: ${space}`;
 
-        // Populate Channel Decomposition
         if (data.channels && Object.keys(data.channels).length > 0) {
           channelsGrid.innerHTML = "";
           for (const [chName, chB64] of Object.entries(data.channels)) {
@@ -434,7 +481,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const hist = new Uint32Array(256);
 
       for (let i = 0; i < imgData.length; i += 4) {
-        // Compute perceptual luminance
         const y = Math.round(0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]);
         hist[y]++;
       }
@@ -455,12 +501,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.fillRect(i * barW, h - barH - 10, Math.max(1, barW), barH);
       }
 
-      // Axis labels
       ctx.fillStyle = "#64748b";
       ctx.font = "10px Inter";
-      ctx.fillText("0 (Shadows)", 5, h - 2);
+      ctx.fillText("0 (Dark Bg)", 5, h - 2);
       ctx.fillText("128", w / 2 - 10, h - 2);
-      ctx.fillText("255 (Highlights)", w - 75, h - 2);
+      ctx.fillText("255 (Dense Bone)", w - 82, h - 2);
     };
     img.src = base64Src;
   }

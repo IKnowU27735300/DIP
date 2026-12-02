@@ -6,21 +6,21 @@
 **Hard Deadline:** 24 December 2026  
 **Target Submission-Ready Date:** 23 December 2026  
 **Assessment:** 20 marks across four compulsory reviews (5 marks each)  
-**Delivery Format:** Single integrated Streamlit Web Application  
-**Primary Dataset (Locked):** QBI Image Enhancement (`kmader/qbi-image-enhancement`)  
+**Delivery Format:** Unified Web App (Flask + HTML/CSS/JS + Docker) & Streamlit Dashboard  
+**Primary Dataset (Locked):** Bone Fracture Dataset - Tibia and Fibula (`2,000 fracture` + `127 normal` PNG X-Rays)  
 
 ---
 
 ## 1. Project Objectives and Scope
 
-The system is engineered to provide an end-to-end, reproducible, and explainable digital image processing pipeline specifically evaluated on the Quantitative Bio-Imaging (QBI) dataset. The pipeline bridges classical spatial and frequency domain image processing with quantitative feature extraction and an intelligent image quality/noise assessment module.
+The system is engineered to provide an end-to-end, reproducible, and explainable digital image processing pipeline specifically evaluated on the **Bone Fracture Dataset - Tibia and Fibula**. The pipeline bridges classical spatial and frequency domain image processing with quantitative feature extraction and an intelligent image quality / fracture analytics module.
 
 ### Core Modules Mapped to Faculty Requirements:
 1. **Module 1: Image Acquisition & Ingestion (`src/acquisition.py`)**
    - Multi-format file ingestion (PNG, JPEG, TIFF/TIF, BMP).
    - Strict input validation: file corruption checks, format verification, channel count detection, dimension limits, bit-depth inspection.
    - Comprehensive metadata extraction (resolution, channels, dynamic range, aspect ratio, memory footprint, color model).
-   - Raw QBI dataset inventory scanner and integrity checker.
+   - Raw Tibia & Fibula X-Ray dataset inventory scanner and integrity checker.
 
 2. **Module 2: Preprocessing & Color Spaces (`src/preprocessing.py`)**
    - Color space conversions: RGB $\leftrightarrow$ Grayscale, RGB $\leftrightarrow$ HSV, RGB $\leftrightarrow$ LAB, RGB $\leftrightarrow$ YCrCb.
@@ -54,8 +54,8 @@ The system is engineered to provide an end-to-end, reproducible, and explainable
    - Tabular feature extraction engine with CSV/DataFrame export.
 
 7. **Module 7: Intelligent Analytics & Quality Assessment (`src/intelligent_analytics.py`)**
-   - Defensible image quality and degradation assessment grounded in QBI image properties.
-   - Supervised degradation classification (e.g., Clean vs. Gaussian Noise vs. Blur vs. Contrast-Degraded) using extracted GLCM, entropy, and spatial frequency features with Scikit-learn (Random Forest / SVM) with zero data leakage.
+   - Defensible image quality and orthopedic radiograph classification grounded in Tibia & Fibula X-ray properties.
+   - Supervised classification / degradation analysis using extracted GLCM, entropy, and spatial frequency features with Scikit-learn (Random Forest / SVM) with class-balanced weighting and zero data leakage.
    - Objective image quality assessment metrics: No-reference metrics (Brisque-inspired spatial sharpness/blur index, Tenengrad focus measure, entropy index, contrast index) and full-reference metrics (PSNR, SSIM, MSE, MAE) on controlled synthetic benchmark pairs.
 
 8. **Module 8: Evaluation, Benchmarking & Experiments (`src/evaluation.py`)**
@@ -75,16 +75,16 @@ The system is engineered to provide an end-to-end, reproducible, and explainable
 
 | Milestone / Gate | Scheduled Review Date | Marks | Scope & Key Deliverables |
 | :--- | :--- | :--- | :--- |
-| **Review 1** | **13 November 2026** | 5 | **Proposal, Dataset & System Blueprint:** Formal problem statement, QBI dataset provenance/card, requirements traceability, repository blueprint, basic acquisition/preview pipeline, Review 1 slides and proposal document. |
+| **Review 1** | **13 November 2026** | 5 | **Proposal, Dataset & System Blueprint:** Formal problem statement, Tibia & Fibula dataset provenance/card, requirements traceability, repository blueprint, basic acquisition/preview pipeline, Review 1 slides and proposal document. |
 | **Review 2** | **27 November 2026** | 5 | **Core DIP Pipeline:** Ingestion, preprocessing, spatial enhancement (HE, CLAHE, denoising, sharpening), 2D-FFT frequency analysis with interactive filtering, unit tests, interim report draft, Review 2 slides. |
-| **Review 3** | **11 December 2026** | 5 | **Analysis, Integration & Analytics:** Segmentation (Otsu, Canny, Watershed, Morphology), feature extraction (GLCM, Hu moments), intelligent quality/noise analytics module, unified Streamlit dashboard, Review 3 slides. |
-| **Review 4** | **18 December 2026** | 5 | **Final Demonstration & Viva Readiness:** End-to-end evaluation on unseen QBI images, benchmark tables/charts, runtime profiling, limitation analysis, final academic report, technical explanation document, demo script, slides. |
-| **Final Release**| **23 December 2026** | -- | **Submission Packaging:** Code frozen, clean environment reproduction verified, all figures/reports compiled, backup created (24 Dec is emergency buffer). |
+| **Review 3** | **11 December 2026** | 5 | **Analysis, Integration & Analytics:** Segmentation (Otsu, Canny, Watershed, Morphology), feature extraction (GLCM, Hu moments), intelligent quality/fracture analytics module, unified dashboard, Review 3 slides. |
+| **Review 4** | **18 December 2026** | 5 | **Final Demonstration & Viva Readiness:** End-to-end evaluation on unseen Tibia & Fibula radiographs, benchmark tables/charts, runtime profiling, limitation analysis, final academic report, technical explanation document, demo script, slides. |
+| **Final Release**| **22 December 2026** | -- | **Submission Packaging:** Code frozen, clean environment & Docker reproduction verified, all figures/reports compiled, backup created. |
 
 ---
 
 ## 3. Strict Operating Rules
-1. **Dataset Lock:** Only `kmader/qbi-image-enhancement` will be utilized as the primary dataset. No unauthorized substitutions.
+1. **Dataset Lock:** Only the faculty-assigned **Bone Fracture Dataset - Tibia and Fibula** (`data/raw/bone_fracture_tibia_fibula/`) will be utilized as the primary dataset. No unauthorized substitutions.
 2. **Honesty & Integrity:** All metrics, timings, and results must be directly computed from execution—no fabricated or exaggerated claims.
 3. **Data Protection:** Raw dataset remains immutable in `data/raw/` and is strictly excluded from Git commits.
 4. **Reproducibility:** All synthetic degradation experiments and classifier splits use fixed random seeds (`seed=42`).
