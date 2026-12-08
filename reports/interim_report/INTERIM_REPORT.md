@@ -15,7 +15,7 @@ This interim report documents the complete design, algorithmic formulation, impl
 1. Robust multi-format image acquisition, integrity validation, and metadata extraction (`src/acquisition.py`).
 2. Comprehensive spatial domain preprocessing, color space transformations, global/adaptive contrast enhancement (HE & CLAHE), spatial denoising (Gaussian, Median, Bilateral), and high-boost unsharp masking (`src/preprocessing.py`, `src/enhancement.py`).
 3. 2D Discrete Fourier Transform (2D-DFT/FFT) spectral analysis, centered log-magnitude and phase mapping, ideal/Butterworth/Gaussian frequency-domain filter transfer functions, inverse spatial reconstruction (IDFT), Gibbs ringing analysis, and 2D Discrete Haar Wavelet Transform (DWT) multi-resolution decomposition (`src/frequency_analysis.py`).
-4. End-to-end integration into an interactive Streamlit application (`app.py`) accompanied by an automated unit test suite achieving a **100% pass rate across 27 automated tests**.
+4. End-to-end integration into unified Streamlit (`app.py`) and Web (`server.py`, `frontend/`) dashboards accompanied by an automated unit test suite achieving a **100% pass rate across 29 automated tests**.
 
 ---
 

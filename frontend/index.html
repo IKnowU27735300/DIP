@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Weeks 01–02)</title>
+  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Weeks 01–03)</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
       </div>
       <div class="meta-item">
         <span class="meta-label">Active Milestones</span>
-        <span class="meta-val" style="color: #34d399;">Weeks 01 – 02 Active</span>
+        <span class="meta-val" style="color: #34d399;">Weeks 01 – 03 Active</span>
       </div>
     </div>
   </header>
@@ -45,13 +45,14 @@
     <aside class="sidebar">
       <!-- NAVIGATION TABS -->
       <div class="nav-section">
-        <label class="section-title">ACTIVE MODULES (WEEKS 01 – 02)</label>
+        <label class="section-title">ACTIVE MODULES (WEEKS 01 – 03)</label>
         <div class="tab-btn-group">
           <button class="tab-btn active" data-tab="tab-dataset">📁 1. Bone X-Ray Dataset Explorer</button>
           <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation (W1)</button>
           <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing (W1)</button>
           <button class="tab-btn" data-tab="tab-spatial">✨ 4. Spatial Enhancement & Filters (W2)</button>
-          <button class="tab-btn" data-tab="tab-locked">🔒 5. Upcoming Weeks (Locked W3–W5)</button>
+          <button class="tab-btn" data-tab="tab-frequency">🌐 5. Frequency & Wavelets Lab (W3)</button>
+          <button class="tab-btn" data-tab="tab-locked">🔒 6. Upcoming Weeks (Locked W4–W5)</button>
         </div>
       </div>
 
@@ -325,14 +326,55 @@
           <button class="action-btn primary" id="applySpatialBtn">⚡ Apply Week 02 Spatial Filter</button>
         </div>
 
-        <!-- 5. LOCKED WEEKS NOTICE -->
+        <!-- 5. WEEK 03: FREQUENCY DOMAIN & WAVELETS CONTROLS -->
+        <div id="freqControls" class="module-controls hidden">
+          <label class="section-title">WEEK 03: 2D-FFT & WAVELETS LAB</label>
+
+          <div class="form-group">
+            <label for="freqOp">Mode:</label>
+            <select id="freqOp">
+              <option value="filter">2D-FFT 5-Stage Filtering Pipeline</option>
+              <option value="ringing">Gibbs Ringing Comparison (Ideal / Butterworth / Gaussian)</option>
+              <option value="wavelet">2D Haar Discrete Wavelet Transform (DWT)</option>
+            </select>
+          </div>
+
+          <div id="freqFilterParams">
+            <div class="form-group" id="freqTypeGroup">
+              <label for="filterType">Transfer Function H(u,v):</label>
+              <select id="filterType">
+                <option value="gaussian">Gaussian (Zero Ringing)</option>
+                <option value="butterworth">Butterworth (Order n=2)</option>
+                <option value="ideal">Ideal (Sharp Box Cutoff)</option>
+              </select>
+            </div>
+            <div class="form-group" id="freqPassGroup">
+              <label for="passType">Pass Direction:</label>
+              <select id="passType">
+                <option value="low">Low-Pass (Smooth Tissue Noise)</option>
+                <option value="high">High-Pass (Isolate Bone Cortical Edges)</option>
+              </select>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Cutoff Radius (D₀)</span>
+                <span id="cutoffVal">30 px</span>
+              </div>
+              <input type="range" id="cutoffInput" min="5" max="80" step="5" value="30">
+            </div>
+          </div>
+
+          <button class="action-btn primary" id="applyFreqBtn">🌐 Compute 2D-FFT / Wavelet</button>
+        </div>
+
+        <!-- 6. LOCKED WEEKS NOTICE -->
         <div id="lockedControls" class="module-controls hidden">
           <label class="section-title">PROJECT GOVERNANCE</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
-            Weeks 01 & 02 are complete. Subsequent project milestones (Weeks 03 to 05) are scheduled and locked.
+            Weeks 01, 02 & 03 are complete. Subsequent project milestones (Weeks 04 to 05) are scheduled and locked.
           </p>
           <div class="unlock-callout" style="margin-top: 0.8rem;">
-            💬 Say <strong>"complete next week"</strong> to activate Week 03!
+            💬 Say <strong>"complete next week"</strong> to activate Week 04!
           </div>
         </div>
       </div>
@@ -415,6 +457,54 @@
           <div class="channels-grid" id="channelsGrid"></div>
         </section>
 
+        <!-- WEEK 03: 5-STAGE 2D FREQUENCY DOMAIN PIPELINE GALLERY -->
+        <section class="viewport-card full-width hidden" id="freqGallery" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>5-Stage 2D-FFT Frequency Domain Transformation Pipeline</h3>
+            <span class="badge" id="freqGalleryBadge">Gaussian LPF</span>
+          </div>
+          <div class="pipeline-grid">
+            <div class="pipeline-step">
+              <img id="pipeOrig" src="" alt="Spatial Input">
+              <span>1. Spatial Input f(x,y)</span>
+            </div>
+            <div class="pipeline-step">
+              <img id="pipeInputSpec" src="" alt="Input Spectrum F(u,v)">
+              <span>2. 2D-FFT Spectrum F(u,v)</span>
+            </div>
+            <div class="pipeline-step">
+              <img id="pipeFilterMask" src="" alt="Transfer Function H(u,v)">
+              <span>3. Filter Mask H(u,v)</span>
+            </div>
+            <div class="pipeline-step">
+              <img id="pipeOutputSpec" src="" alt="Filtered G(u,v)">
+              <span>4. Filtered G(u,v)</span>
+            </div>
+            <div class="pipeline-step">
+              <img id="pipeRecon" src="" alt="IDFT Reconstructed g(x,y)">
+              <span>5. IDFT Output g(x,y)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- WEEK 03: GIBBS RINGING 3-WAY BENCHMARK GALLERY -->
+        <section class="viewport-card full-width hidden" id="ringingGallery" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>Gibbs Ringing Phenomenon Comparison (Ideal vs. Butterworth vs. Gaussian)</h3>
+            <span class="badge" id="ringingBadge">D₀ = 30 px</span>
+          </div>
+          <div class="channels-grid" id="ringingGrid"></div>
+        </section>
+
+        <!-- WEEK 03: 2D HAAR WAVELET SUBBANDS GALLERY -->
+        <section class="viewport-card full-width hidden" id="waveletGallery" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>2D Discrete Haar Wavelet Transform (DWT) — Subbands & Energy Compaction</h3>
+            <span class="badge" id="waveletEnergyBadge">LL Energy: --%</span>
+          </div>
+          <div class="channels-grid" id="waveletGrid"></div>
+        </section>
+
         <!-- METADATA BREAKDOWN TABLE -->
         <section class="viewport-card full-width" style="margin-top: 1.5rem;">
           <div class="viewport-header">
@@ -445,7 +535,7 @@
           </div>
 
           <div class="unlock-callout" style="margin-top: 1rem;">
-            ℹ️ <strong>Current Status:</strong> <strong>Weeks 01 & 02</strong> are active and completed. Weeks 03–05 are locked and unlock sequentially when you instruct: <strong>"complete next week"</strong>.
+            ℹ️ <strong>Current Status:</strong> <strong>Weeks 01, 02 & 03</strong> are active and completed. Weeks 04–05 are locked and unlock sequentially when you instruct: <strong>"complete next week"</strong>.
           </div>
 
           <div class="locked-roadmap">
@@ -470,13 +560,13 @@
             </div>
 
             <!-- WEEK 03 -->
-            <div class="roadmap-card locked">
+            <div class="roadmap-card active">
               <div class="roadmap-info">
-                <h4>🔒 Week 03: Frequency Domain Analysis & Wavelets</h4>
-                <p><strong>Topic 1:</strong> 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low/high-pass filtering.<br>
-                   <strong>Topic 2:</strong> Gibbs ringing artifact benchmarking & 2D Haar Discrete Wavelet Transform (DWT).</p>
+                <h4>✅ Week 03: Frequency Domain Analysis & Wavelets</h4>
+                <p><strong>Topic 1:</strong> 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low/high-pass filtering, IDFT reconstruction & Gibbs ringing comparison.<br>
+                   <strong>Topic 2:</strong> Pure NumPy 2D Haar Discrete Wavelet Transform (DWT) subbands (`LL`, `LH`, `HL`, `HH`) & energy compaction analysis.</p>
               </div>
-              <span class="status-pill locked">Locked</span>
+              <span class="status-pill done">Active & Completed</span>
             </div>
 
             <!-- WEEK 04 -->

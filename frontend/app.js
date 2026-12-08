@@ -1,5 +1,5 @@
 /**
- * OrthoScan AI — Weeks 01–02 Interactive Frontend Logic.
+ * OrthoScan AI — Weeks 01–03 Interactive Frontend Logic.
  * Course: DSC4019 Digital Image Processing | M.Tech Data Science
  * Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Rays)
  * Student: Anish Inamadar
@@ -42,12 +42,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const ingestionControls = document.getElementById("ingestionControls");
   const prepControls = document.getElementById("prepControls");
   const spatialControls = document.getElementById("spatialControls");
+  const freqControls = document.getElementById("freqControls");
   const lockedControls = document.getElementById("lockedControls");
 
   const activeWeekView = document.getElementById("activeWeekView");
   const lockedWeeksView = document.getElementById("lockedWeeksView");
   const channelDecompSection = document.getElementById("channelDecompSection");
   const channelsGrid = document.getElementById("channelsGrid");
+  const freqGallery = document.getElementById("freqGallery");
+  const freqGalleryBadge = document.getElementById("freqGalleryBadge");
+  const ringingGallery = document.getElementById("ringingGallery");
+  const ringingBadge = document.getElementById("ringingBadge");
+  const ringingGrid = document.getElementById("ringingGrid");
+  const waveletGallery = document.getElementById("waveletGallery");
+  const waveletEnergyBadge = document.getElementById("waveletEnergyBadge");
+  const waveletGrid = document.getElementById("waveletGrid");
   const metaTableBody = document.getElementById("metaTableBody");
 
   // Week 01 Preprocessing Form Controls
@@ -79,6 +88,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const spUnsharp = document.getElementById("sp-params-unsharp");
   const spLaplacian = document.getElementById("sp-params-laplacian");
   const applySpatialBtn = document.getElementById("applySpatialBtn");
+
+  // Week 03 Frequency & Wavelet Controls
+  const freqOp = document.getElementById("freqOp");
+  const freqFilterParams = document.getElementById("freqFilterParams");
+  const freqTypeGroup = document.getElementById("freqTypeGroup");
+  const freqPassGroup = document.getElementById("freqPassGroup");
+  const applyFreqBtn = document.getElementById("applyFreqBtn");
+
+  function hideExtraGalleries() {
+    channelDecompSection.classList.add("hidden");
+    freqGallery.classList.add("hidden");
+    ringingGallery.classList.add("hidden");
+    waveletGallery.classList.add("hidden");
+  }
 
   // Histogram Canvas
   const histCanvas = document.getElementById("histCanvas");
@@ -171,7 +194,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (data.error) throw new Error(data.error);
       setImageState(data.image, data.image, data.metadata, relativePath);
       opBadge.textContent = `Original (${relativePath})`;
-      channelDecompSection.classList.add("hidden");
+      hideExtraGalleries();
     } catch (err) {
       alert("Error loading radiograph: " + err);
     }
@@ -220,7 +243,9 @@ document.addEventListener("DOMContentLoaded", () => {
       tenengrad_before: "Baseline Sobel gradient energy focus metric",
       tenengrad_after: "Post-enhancement Sobel gradient energy focus metric",
       entropy_before: "Baseline Shannon entropy (information bits/pixel)",
-      entropy_after: "Post-enhancement Shannon entropy (information bits/pixel)"
+      entropy_after: "Post-enhancement Shannon entropy (information bits/pixel)",
+      psnr_to_input_db: "Peak Signal-to-Noise Ratio (dB) vs. input radiograph",
+      ssim_to_input: "Structural Similarity Index (SSIM) vs. input radiograph"
     };
 
     let rowsHtml = "";
@@ -266,7 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchmove", handleSliderMove);
 
   // ---------------------------------------------------------------------------
-  // 4. TAB SWITCHING (WEEKS 01-02)
+  // 4. TAB SWITCHING (WEEKS 01-03)
   // ---------------------------------------------------------------------------
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -279,6 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ingestionControls.classList.add("hidden");
       prepControls.classList.add("hidden");
       spatialControls.classList.add("hidden");
+      freqControls.classList.add("hidden");
       lockedControls.classList.add("hidden");
 
       if (tabId === "tab-dataset") {
@@ -295,6 +321,10 @@ document.addEventListener("DOMContentLoaded", () => {
         lockedWeeksView.classList.add("hidden");
       } else if (tabId === "tab-spatial") {
         spatialControls.classList.remove("hidden");
+        activeWeekView.classList.remove("hidden");
+        lockedWeeksView.classList.add("hidden");
+      } else if (tabId === "tab-frequency") {
+        freqControls.classList.remove("hidden");
         activeWeekView.classList.remove("hidden");
         lockedWeeksView.classList.add("hidden");
       } else if (tabId === "tab-locked") {
@@ -369,6 +399,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSliderSync("unsharpAmt", "unsharpAmtVal");
   setupSliderSync("unsharpThresh", "unsharpThreshVal");
   setupSliderSync("lapAlpha", "lapAlphaVal");
+  setupSliderSync("cutoffInput", "cutoffVal", "{val} px");
 
   const claheGridSlider = document.getElementById("claheGrid");
   const claheGridLabel = document.getElementById("claheGridVal");
@@ -403,6 +434,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const mode = prepMode.value;
 
     if (mode === "colorspace") {
+      freqGallery.classList.add("hidden");
+      ringingGallery.classList.add("hidden");
+      waveletGallery.classList.add("hidden");
       const space = targetColorSpace.value;
       try {
         const res = await fetch("/api/preprocess/colorspace", {
@@ -487,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applySpatialBtn.addEventListener("click", async () => {
     if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
-    channelDecompSection.classList.add("hidden");
+    hideExtraGalleries();
 
     const op = spatialOp.value;
     const params = {};
@@ -542,6 +576,93 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("Spatial operation failed: " + err);
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // 7B. WEEK 03 FREQUENCY & WAVELETS LAB CONTROLS
+  // ---------------------------------------------------------------------------
+  if (freqOp) {
+    freqOp.addEventListener("change", () => {
+      const m = freqOp.value;
+      freqFilterParams.classList.toggle("hidden", m === "wavelet");
+      if (freqTypeGroup) freqTypeGroup.classList.toggle("hidden", m !== "filter");
+      if (freqPassGroup) freqPassGroup.classList.toggle("hidden", m !== "filter");
+    });
+  }
+
+  if (applyFreqBtn) {
+    applyFreqBtn.addEventListener("click", async () => {
+      if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+      hideExtraGalleries();
+
+      const mode = freqOp.value;
+      const cutoff = parseFloat(document.getElementById("cutoffInput").value);
+      const filterType = document.getElementById("filterType").value;
+      const passType = document.getElementById("passType").value;
+
+      try {
+        const res = await fetch("/api/process/frequency", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: currentImageBase64,
+            operation: mode,
+            params: { filter_type: filterType, pass_type: passType, cutoff, order: 2 }
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        if (mode === "filter") {
+          setImageState(currentImageBase64, data.reconstructed_image, data.metadata, `2D-FFT (${filterType} ${passType})`, data.latency_ms);
+          opBadge.textContent = `${filterType.toUpperCase()} ${passType.toUpperCase()}-PASS (D₀=${cutoff})`;
+          document.getElementById("pipeOrig").src = data.orig_spatial;
+          document.getElementById("pipeInputSpec").src = data.input_spectrum;
+          document.getElementById("pipeFilterMask").src = data.filter_mask;
+          document.getElementById("pipeOutputSpec").src = data.output_spectrum;
+          document.getElementById("pipeRecon").src = data.reconstructed_image;
+          freqGalleryBadge.textContent = `${filterType.toUpperCase()} ${passType.toUpperCase()} (D₀=${cutoff})`;
+          freqGallery.classList.remove("hidden");
+        } else if (mode === "ringing") {
+          const gImg = data.ringing_results.gaussian.image;
+          setImageState(currentImageBase64, gImg, data.metadata, `Gibbs Ringing (D₀=${cutoff})`, data.latency_ms);
+          opBadge.textContent = `Gibbs Ringing Comparison (D₀=${cutoff})`;
+          ringingBadge.textContent = `Cutoff D₀ = ${cutoff} px`;
+          ringingGrid.innerHTML = "";
+          for (const fkey of ["ideal", "butterworth", "gaussian"]) {
+            const info = data.ringing_results[fkey];
+            const card = document.createElement("div");
+            card.className = "channel-card";
+            card.innerHTML = `
+              <img src="${info.image}" alt="${fkey}">
+              <span><strong>${fkey.toUpperCase()}</strong><br>MSE: ${info.mse} | PSNR: ${info.psnr} dB | SSIM: ${info.ssim}<br><small style="color:var(--text-muted)">${info.assessment}</small></span>
+            `;
+            ringingGrid.appendChild(card);
+          }
+          ringingGallery.classList.remove("hidden");
+        } else if (mode === "wavelet") {
+          setImageState(currentImageBase64, data.wavelet_composite, data.metadata, "2D Haar DWT", data.latency_ms);
+          opBadge.textContent = `2D Haar Wavelet (LL=${data.energy_approximation_pct}%)`;
+          waveletEnergyBadge.textContent = `LL: ${data.energy_approximation_pct}% | Details (LH+HL+HH): ${data.energy_details_pct}%`;
+          waveletGrid.innerHTML = "";
+          const labels = {
+            LL: "LL (Approximation Structure)",
+            LH: "LH (Horizontal Bone Edges)",
+            HL: "HL (Vertical Bone Edges)",
+            HH: "HH (Diagonal Fracture / Texture)"
+          };
+          for (const sb of ["LL", "LH", "HL", "HH"]) {
+            const card = document.createElement("div");
+            card.className = "channel-card";
+            card.innerHTML = `<img src="${data.subbands[sb]}" alt="${sb}"><span>${labels[sb]}</span>`;
+            waveletGrid.appendChild(card);
+          }
+          waveletGallery.classList.remove("hidden");
+        }
+      } catch (err) {
+        alert("Frequency operation failed: " + err);
+      }
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // 8. HISTOGRAM DRAWING

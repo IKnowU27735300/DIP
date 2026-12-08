@@ -17,7 +17,7 @@
   - 2D-FFT Spectral Analysis & Frequency Filter Engine (`src/frequency_analysis.py`)
   - 2D Discrete Haar Wavelet Transform Multi-Resolution Engine
   - Comprehensive Interim Academic Report (`reports/interim_report/INTERIM_REPORT.md`)
-  - Automated Unit Test Suite: **27 / 27 Tests Passing (100% Pass Rate)**
+- **Test Suite & Verification Evidence:** `tests/test_acquisition.py`, `tests/test_preprocessing.py`, `tests/test_enhancement.py`, `tests/test_frequency.py` (**29 / 29 Tests Passing**)
 
 ---
 
@@ -81,7 +81,7 @@
   - Tab 5: Frequency Domain Laboratory (2D-FFT spectrum, 5-stage pipeline, Gibbs ringing comparison, 2D DWT subband visualizer).
 - **Automated Verification:**
   - Command: `python -m pytest tests/ -v`
-  - Result: **27 passed in 0.43s**.
+  - Result: **29 passed in 0.79s**.
 
 ---
 

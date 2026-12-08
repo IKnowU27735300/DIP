@@ -16,9 +16,9 @@ All experiments must identify whether the input is original Tibia & Fibula radio
 | **EXP-002** | 03-Dec-2026 | `fracture/0.png` (`224×224`) | Synthetic Low-Contrast (`seed=42`) | Global HE vs. CLAHE in LAB Space | Clip Limit = 2.5, Grid = 8x8 | 23.43 dB (CLAHE) / 11.45 dB (HE) | 0.814 (CLAHE) / 0.692 (HE) | 2181.74 | 1.10 ms | `src/enhancement.py` |
 | **EXP-003** | 03-Dec-2026 | `normal/0.png` (`407×512`) | Synthetic Gaussian Noise ($\sigma=20$, `seed=42`) | Gaussian vs. Median vs. Bilateral vs. NLM | $d=9, \sigma_c=75, \sigma_s=75$ | 33.98 dB (Bilateral) | 0.910 (Bilateral) | 412.73 | 8.58 ms | `src/enhancement.py` |
 | **EXP-003B**| 03-Dec-2026 | `fracture/0.png` (`224×224`) | Raw Original Radiograph | Unsharp Mask vs. Laplacian Sharpening | `amount=1.8`, `alpha=0.4` | N/A (No-Ref) | N/A (No-Ref) | 7183.20 / 10364.53 | 0.87 / 0.34 ms | `src/enhancement.py` |
-| **EXP-004** | 25-Nov-2026 | Synthetic Frequency Pattern | Sinusoidal Grid $64\times 64$ | 2D-FFT & Filter Transfer Functions | Cutoff $D_0=15$, Order $n=2$ | 32.1 dB | 0.94 | 520.4 | 1.8 ms | `tests/test_frequency.py` |
-| **EXP-005** | 25-Nov-2026 | Synthetic Bio-Fixture | Edge Texture Profile | Ringing Analysis (Ideal vs BLPF vs GLPF) | Cutoff $D_0=25$, Order $n=2$ | N/A (Gibbs) | 0.79 (Ideal), 0.93 (GLPF) | Minimal in GLPF | 3.5 ms | `src/frequency_analysis.py` |
-| **EXP-006** | 25-Nov-2026 | Synthetic Bio-Fixture | Grayscale $64\times 64$ | 2D Haar Wavelet Decomposition (DWT) | Level 1, 4 Subbands | Conservative | 1.0 (lossless) | Subband Decomp | 1.1 ms | `src/frequency_analysis.py` |
+| **EXP-004** | 08-Dec-2026 | `fracture/0.png` (`224×224`) | Raw Radiograph | All-Pass 2D-FFT & IDFT Reconstruction | Full Spectrum ($H=1$) | MAE `0.204` px | 0.9981 | IDFT Roundtrip | 3.73 ms | `tests/test_frequency.py` |
+| **EXP-005** | 08-Dec-2026 | `fracture/0.png` (`224×224`) | Low-Pass Ringing Benchmark | Ideal vs. Butterworth vs. Gaussian LPF | Cutoff $D_0=25$, Order $n=2$ | 30.46 / 31.48 / **32.34 dB** | 0.8911 / 0.9483 / **0.9603** | Zero Ringing in GLPF | 4.2 ms | `src/frequency_analysis.py` |
+| **EXP-006** | 08-Dec-2026 | `fracture/0.png` & `normal/0.png` | Multi-Res Subbands | 2D Haar Wavelet Decomposition (DWT) | Level 1 (`LL, LH, HL, HH`) | Conservative | 1.0 (Energy) | LL `99.49%` / `99.99%` | 0.66 / 3.04 ms | `src/frequency_analysis.py` |
 
 ---
 

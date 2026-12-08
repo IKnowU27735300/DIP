@@ -13,6 +13,7 @@ from flask import Flask, request, jsonify, send_file, send_from_directory
 from flask_cors import CORS
 import numpy as np
 import cv2
+from skimage.metrics import peak_signal_noise_ratio as compute_psnr, structural_similarity as compute_ssim
 
 from config import RAW_DATA_DIR, ALLOWED_EXTENSIONS
 from src.acquisition import load_image, extract_metadata, scan_dataset_inventory
@@ -326,35 +327,53 @@ def process_frequency():
     img = base64_to_array(data["image"])
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
 
+    # Proportionally cap huge >768px clinical radiographs for snappy real-time FFT spectral display
+    if max(gray.shape) > 768:
+        gray = resize_image(gray, (512, 512), preserve_aspect_ratio=True)
+
     sub_op = data.get("operation", "filter")
     params = data.get("params", {})
 
     f_shift, mag_spec, phase_spec = compute_2d_fft(gray)
-    # Normalize mag_spec to [0, 255] uint8 for display
     mag_norm = cv2.normalize(mag_spec, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
 
     if sub_op == "wavelet":
         w_dict = haar_wavelet_decompose_2d(gray)
         comp_norm = cv2.normalize(np.abs(w_dict["composite"]), None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        subbands = {}
+        for sb in ["LL", "LH", "HL", "HH"]:
+            sb_arr = np.abs(w_dict[sb]) if sb != "LL" else w_dict[sb]
+            sb_norm = cv2.normalize(sb_arr, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+            subbands[sb] = array_to_base64_png(sb_norm)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return jsonify({
             "wavelet_composite": array_to_base64_png(comp_norm),
+            "subbands": subbands,
             "energy_approximation_pct": w_dict["energy_approximation_pct"],
             "energy_details_pct": w_dict["energy_details_pct"],
+            "metadata": extract_metadata(comp_norm),
             "latency_ms": latency_ms,
         })
     elif sub_op == "ringing":
         cutoff = float(params.get("cutoff", 25.0))
-        res_ring = analyze_ringing_artifacts(gray, cutoff=cutoff)
+        order = int(params.get("order", 2))
+        res_ring = analyze_ringing_artifacts(gray, cutoff=cutoff, order=order)
         out_ring = {}
         for ftype, info in res_ring.items():
+            rec = info["reconstructed"]
             out_ring[ftype] = {
-                "image": array_to_base64_png(info["reconstructed"]),
+                "image": array_to_base64_png(rec),
                 "mse": info["mse_to_original"],
+                "psnr": round(float(compute_psnr(gray, rec)), 2),
+                "ssim": round(float(compute_ssim(gray, rec)), 4),
                 "assessment": info["ringing_assessment"],
             }
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        return jsonify({"ringing_results": out_ring, "latency_ms": latency_ms})
+        return jsonify({
+            "ringing_results": out_ring,
+            "metadata": extract_metadata(res_ring["gaussian"]["reconstructed"]),
+            "latency_ms": latency_ms,
+        })
     else:
         ftype = params.get("filter_type", "gaussian").lower()
         ptype = params.get("pass_type", "low").lower()
@@ -369,11 +388,17 @@ def process_frequency():
         g_mag_disp = cv2.normalize(g_mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
+        meta_out = extract_metadata(recon)
+        meta_out["psnr_to_input_db"] = round(float(compute_psnr(gray, recon)), 2)
+        meta_out["ssim_to_input"] = round(float(compute_ssim(gray, recon)), 4)
+
         return jsonify({
+            "orig_spatial": array_to_base64_png(gray),
             "input_spectrum": array_to_base64_png(mag_norm),
             "filter_mask": array_to_base64_png(h_disp),
             "output_spectrum": array_to_base64_png(g_mag_disp),
             "reconstructed_image": array_to_base64_png(recon),
+            "metadata": meta_out,
             "latency_ms": latency_ms,
         })
 

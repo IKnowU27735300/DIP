@@ -4,9 +4,9 @@ Course: DSC4019 - Digital Image Processing Mini Project | M.Tech Data Science
 Student: Anish Inamadar
 Institution: Faculty of Data Science
 
-Single Integrated Streamlit Application — Weeks 01–02 Active Pipeline.
+Single Integrated Streamlit Application — Weeks 01–03 Active Pipeline.
 Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Ray Radiographs)
-Subsequent milestones (Weeks 03-05) unlock sequentially upon prompt.
+Subsequent milestones (Weeks 04-05) unlock sequentially upon prompt.
 """
 
 import sys
@@ -54,11 +54,22 @@ from src.visualization import (
     create_side_by_side_comparison,
     plot_intensity_histogram,
     plot_histogram_comparison,
+    plot_frequency_spectrum,
+    plot_frequency_filtering_pipeline,
+    plot_wavelet_subbands,
+)
+from src.frequency_analysis import (
+    compute_2d_fft,
+    create_frequency_filter,
+    apply_frequency_filter,
+    reconstruct_idft,
+    analyze_ringing_artifacts,
+    haar_wavelet_decompose_2d,
 )
 
 # Page configuration
 st.set_page_config(
-    page_title="OrthoScan AI — Weeks 01–02 DIP System | DSC4019",
+    page_title="OrthoScan AI — Weeks 01–03 DIP System | DSC4019",
     page_icon="🦴",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -152,9 +163,9 @@ def _pick_xray_source(key_prefix: str):
     return None, "", None
 
 
-# Sidebar Navigation (Weeks 01–02 Active)
+# Sidebar Navigation (Weeks 01–03 Active)
 st.sidebar.title("🦴 OrthoScan AI Navigation")
-st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestones:** **Weeks 01 – 02**")
+st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestones:** **Weeks 01 – 03**")
 
 menu_choice = st.sidebar.radio(
     "Select System Module:",
@@ -164,7 +175,8 @@ menu_choice = st.sidebar.radio(
         "3. (W1) Image Ingestion & Validation",
         "4. (W1) Color Space Conversions & Preprocessing",
         "5. (W2) Spatial Contrast Enhancement & Filtering",
-        "6. 🔒 Upcoming Weeks (Locked — W3–W5)"
+        "6. (W3) Frequency Domain & Wavelet Lab",
+        "7. 🔒 Upcoming Weeks (Locked — W4–W5)"
     ]
 )
 
@@ -172,8 +184,8 @@ st.sidebar.divider()
 st.sidebar.markdown("""
 **Project Governance & Submission:**
 - 🎯 **Target Submission:** **22 Dec 2026**
-- 📌 **Active Scope:** **Weeks 01 – 02** (Acquisition, Preprocessing & Spatial DIP)
-- 🔒 **Weeks 03–05:** Locked until *"complete next week"* command.
+- 📌 **Active Scope:** **Weeks 01 – 03** (Review 2 Complete)
+- 🔒 **Weeks 04–05:** Locked until *"complete next week"* command.
 """)
 
 # ==============================================================================
@@ -191,7 +203,7 @@ if menu_choice == "1. Project Overview & Blueprint":
     with col3:
         st.metric("Locked Dataset", "Tibia & Fibula", "2,127 X-Ray PNGs")
     with col4:
-        st.metric("Active Sprints", "Weeks 01 – 02", "22 / 22 Tests Passing")
+        st.metric("Active Sprints", "Weeks 01 – 03", "29 / 29 Tests Passing")
 
     st.divider()
     st.subheader("System Architecture & Weekly Progress Tracker")
@@ -199,20 +211,23 @@ if menu_choice == "1. Project Overview & Blueprint":
     arch_df = pd.DataFrame([
         {"Sprint": "Week 01", "Module": "Image Acquisition & Preprocessing", "Faculty Requirements Covered": "Multi-format validation (.png, .tif, .jpg, .bmp), corruption checks, 50MB limit, metadata extraction, RGB<->Gray/HSV/LAB/YCrCb, proportional resizing, normalization", "Status": "✅ Active & Completed"},
         {"Sprint": "Week 02", "Module": "Spatial Filtering & Contrast Enhancement", "Faculty Requirements Covered": "Linear Brightness/Contrast, Gamma LUT, Global HE vs. CLAHE in LAB space, Gaussian/Median/Box/Bilateral/NLM denoising, Unsharp Masking & Laplacian sharpening", "Status": "✅ Active & Completed"},
-        {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian filters, Gibbs ringing, 2D Haar DWT", "Status": "🔒 Locked (Awaiting 'complete next week')"},
-        {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Otsu & adaptive thresholding, Sobel & Canny edge detection, morphology (open/close)", "Status": "🔒 Locked"},
+        {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian LPF & HPF, IDFT reconstruction, Gibbs ringing benchmark, 2D Haar DWT subbands", "Status": "✅ Active & Completed"},
+        {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Otsu & adaptive thresholding, Sobel & Canny edge detection, morphology (open/close)", "Status": "🔒 Locked (Awaiting 'complete next week')"},
         {"Sprint": "Week 05", "Module": "Feature Extraction & Viva Review Defense", "Faculty Requirements Covered": "GLCM texture, color moments, shape descriptors, fracture/quality classifier baseline, final viva prep", "Status": "🔒 Locked"},
     ])
     st.dataframe(arch_df, use_container_width=True, hide_index=True)
 
     st.markdown(r"""
-    ### Completed Active Scope (Weeks 01 – 02)
+    ### Completed Active Scope (Weeks 01 – 03)
     1. **Week 01 — Image Acquisition & Preprocessing:**
        - Validated `2,127` radiographs (`2,000 fracture` RGB PNGs + `127 normal` high-res Grayscale PNGs up to `4248x4909` px) with `MAX_IMAGE_DIMENSION = 8192`.
        - Implemented **RGB $\leftrightarrow$ Gray / HSV / CIE LAB / YCrCb** color conversions, channel decomposition, and proportional aspect-ratio resizing.
     2. **Week 02 — Spatial Enhancement, Denoising & Sharpening:**
-       - **Topic 1 (Contrast Enhancement):** Point transforms (Linear & Power-Law Gamma), Global Histogram Equalization, and **CLAHE** applied strictly to $L^*$ in LAB space.
-       - **Topic 2 (Denoising & Sharpening):** Spatial smoothing (**Gaussian, Median, Box, Edge-Preserving Bilateral, Non-Local Means**) plus **High-Boost Unsharp Masking** and **Laplacian 2nd-order sharpening**.
+       - **Topic 1 (Contrast Enhancement):** Point transforms, Global Histogram Equalization, and **CLAHE** applied strictly to $L^*$ in LAB space.
+       - **Topic 2 (Denoising & Sharpening):** Spatial smoothing (**Gaussian, Median, Box, Bilateral, NLM**) plus **Unsharp Masking** and **Laplacian 2nd-order sharpening**.
+    3. **Week 03 — Frequency Domain Analysis & Wavelets:**
+       - **Topic 1 (2D-FFT & Gibbs Ringing):** Centered log-magnitude & phase spectra, Ideal/Butterworth/Gaussian Low/High-Pass transfer functions, IDFT reconstruction, and Gibbs ringing benchmarking.
+       - **Topic 2 (2D Haar DWT):** Multi-resolution space-frequency decomposition into `LL`, `LH`, `HL`, and `HH` subbands with quantitative subband energy distribution.
     """)
 
 # ==============================================================================
@@ -548,15 +563,131 @@ elif menu_choice == "5. (W2) Spatial Contrast Enhancement & Filtering":
                 plt.close(fig_d)
 
 # ==============================================================================
-# TAB 6: LOCKED UPCOMING WEEKS (WEEKS 03-05)
+# TAB 6: WEEK 03 — FREQUENCY DOMAIN ANALYSIS & WAVELETS LABORATORY
 # ==============================================================================
-elif menu_choice == "6. 🔒 Upcoming Weeks (Locked — W3–W5)":
+elif menu_choice == "6. (W3) Frequency Domain & Wavelet Lab":
+    st.header("🌐 Week 03 Topics 1 & 2: 2D-FFT Spectral Filtering & 2D Haar Wavelets")
+    st.markdown("Inspect centered 2D Discrete Fourier Transform spectra, tune Ideal/Butterworth/Gaussian Low-Pass and High-Pass filters, compare Gibbs ringing artifacts, and compute 2D Haar Discrete Wavelet subbands on Tibia & Fibula radiographs.")
+
+    input_img, img_name, _ = _pick_xray_source("w3_freq")
+
+    if input_img is not None:
+        gray_img = cv2.cvtColor(input_img, cv2.COLOR_RGB2GRAY) if input_img.ndim == 3 else input_img
+        if max(gray_img.shape) > 768:
+            gray_img = resize_image(gray_img, (512, 512), preserve_aspect_ratio=True)
+            st.caption(f"ℹ️ High-resolution radiograph `{img_name}` proportionally scaled to `{gray_img.shape[1]}×{gray_img.shape[0]} px` for fast 2D-FFT & DWT execution.")
+
+        subtab1, subtab2, subtab3 = st.tabs([
+            "Topic 1A: 2D-FFT Spectrum & 5-Stage Filtering Pipeline",
+            "Topic 1B: Gibbs Ringing & Filter Comparison",
+            "Topic 2: 2D Haar Wavelet Decomposition (DWT)"
+        ])
+
+        with subtab1:
+            st.subheader("Interactive 2D Frequency Domain Filtering Pipeline")
+            f_shift, mag_spec, phase_spec = compute_2d_fft(gray_img)
+
+            fcol1, fcol2, fcol3 = st.columns(3)
+            with fcol1:
+                filter_family = st.selectbox("Filter Transfer Function:", ["Gaussian", "Butterworth", "Ideal"])
+            with fcol2:
+                pass_direction = st.selectbox("Filter Pass Type:", ["Low-Pass (Smoothing)", "High-Pass (Bone Edge Isolation)"])
+            with fcol3:
+                max_dim = min(gray_img.shape) // 2
+                cutoff_d0 = st.slider("Cutoff Radius D₀ (px):", min_value=5, max_value=max(30, max_dim), value=30, step=5)
+
+            bw_order = 2
+            if filter_family == "Butterworth":
+                bw_order = st.slider("Butterworth Order (n):", min_value=1, max_value=8, value=2, step=1)
+
+            ptype = "low" if "Low-Pass" in pass_direction else "high"
+            h_filter = create_frequency_filter(
+                gray_img.shape,
+                filter_type=filter_family.lower(),
+                pass_type=ptype,
+                cutoff=cutoff_d0,
+                order=bw_order
+            )
+
+            g_shift, filtered_mag = apply_frequency_filter(f_shift, h_filter)
+            reconstructed_img = reconstruct_idft(g_shift)
+
+            fig_pipeline = plot_frequency_filtering_pipeline(
+                gray_img,
+                mag_spec,
+                h_filter,
+                filtered_mag,
+                reconstructed_img,
+                filter_label=f"{filter_family} {ptype.upper()}"
+            )
+            st.pyplot(fig_pipeline)
+            plt.close(fig_pipeline)
+
+            p_val = compute_psnr(gray_img, reconstructed_img)
+            s_val = compute_ssim(gray_img, reconstructed_img)
+            m1, m2 = st.columns(2)
+            m1.metric("PSNR (Filtered vs. Input)", f"{p_val:.2f} dB")
+            m2.metric("SSIM Structure Preservation", f"{s_val:.4f}")
+
+            if filter_family == "Gaussian":
+                st.latex(r"H_{\text{GLPF}}(u, v) = \exp\left(-\frac{D^2(u, v)}{2D_0^2}\right), \quad H_{\text{GHPF}}(u, v) = 1 - H_{\text{GLPF}}(u, v)")
+            elif filter_family == "Butterworth":
+                st.latex(r"H_{\text{BLPF}}(u, v) = \frac{1}{1 + \left[\frac{D(u, v)}{D_0}\right]^{2n}}, \quad H_{\text{BHPF}}(u, v) = \frac{1}{1 + \left[\frac{D_0}{D(u, v)}\right]^{2n}}")
+            else:
+                st.latex(r"H_{\text{ILPF}}(u, v) = \begin{cases} 1 & D(u, v) \le D_0 \\ 0 & D(u, v) > D_0 \end{cases}, \quad H_{\text{IHPF}}(u, v) = 1 - H_{\text{ILPF}}(u, v)")
+
+            with st.expander("🔬 View Centered Magnitude & Phase Spectrum [-π to +π rad]"):
+                fig_phase = plot_frequency_spectrum(mag_spec, phase_spectrum=phase_spec)
+                st.pyplot(fig_phase)
+                plt.close(fig_phase)
+
+        with subtab2:
+            st.subheader("Gibbs Phenomenon & Ringing Artifact Analysis")
+            st.markdown("An Ideal Low-Pass Filter abruptly truncates frequency components, creating a 2D sinc spatial impulse response whose sidelobes manifest as concentric ringing waves around bone edges. A Gaussian filter guarantees zero spatial ringing.")
+
+            ring_cutoff = st.slider("Comparison Cutoff D₀ (px):", min_value=10, max_value=80, value=25, step=5, key="ring_cutoff")
+            ringing_results = analyze_ringing_artifacts(gray_img, cutoff=ring_cutoff, order=2)
+
+            c_id, c_bw, c_ga = st.columns(3)
+            for col, fkey, label in [(c_id, "ideal", "1. Ideal LPF"), (c_bw, "butterworth", "2. Butterworth LPF (n=2)"), (c_ga, "gaussian", "3. Gaussian LPF")]:
+                with col:
+                    rec = ringing_results[fkey]["reconstructed"]
+                    st.markdown(f"### {label}")
+                    st.image(
+                        rec,
+                        caption=f"MSE: {ringing_results[fkey]['mse_to_original']} | PSNR: {compute_psnr(gray_img, rec):.2f} dB | SSIM: {compute_ssim(gray_img, rec):.4f}",
+                        use_container_width=True
+                    )
+                    if fkey == "ideal":
+                        st.warning(ringing_results[fkey]["ringing_assessment"])
+                    elif fkey == "butterworth":
+                        st.info(ringing_results[fkey]["ringing_assessment"])
+                    else:
+                        st.success(ringing_results[fkey]["ringing_assessment"])
+
+        with subtab3:
+            st.subheader("2D Discrete Haar Wavelet Transform (DWT)")
+            st.markdown("Decomposes radiograph spatial information into four multi-resolution subbands: Approximation (LL), Horizontal Bone Edges (LH), Vertical Bone Shaft Edges (HL), and Diagonal Fracture/Trabecular Details (HH).")
+
+            wavelet_res = haar_wavelet_decompose_2d(gray_img)
+            m_approx, m_det = st.columns(2)
+            m_approx.metric("Approximation Energy (LL)", f"{wavelet_res['energy_approximation_pct']}%", "Smooth Anatomical Structure")
+            m_det.metric("Detail Subbands Energy (LH+HL+HH)", f"{wavelet_res['energy_details_pct']}%", "Sharp Cortical Edges & Fracture Lines")
+
+            fig_wavelet = plot_wavelet_subbands(wavelet_res)
+            st.pyplot(fig_wavelet)
+            plt.close(fig_wavelet)
+
+# ==============================================================================
+# TAB 7: LOCKED UPCOMING WEEKS (WEEKS 04-05)
+# ==============================================================================
+elif menu_choice == "7. 🔒 Upcoming Weeks (Locked — W4–W5)":
     st.header("🔒 Project Governance & Upcoming Milestone Roadmap")
-    st.info("Weeks 01 & 02 are complete and active. Remaining modules (Weeks 03–05) unlock sequentially upon prompt.")
+    st.info("Weeks 01, 02 & 03 are complete and active. Remaining modules (Weeks 04–05) unlock sequentially upon prompt.")
 
     st.markdown("""
-    > 💬 **How to unlock Week 03:**  
-    > Simply say: **"complete next week"** or **"complete upto week 3"**!
+    > 💬 **How to unlock Week 04:**  
+    > Simply say: **"complete next week"** or **"complete upto week 4"**!
     """)
 
     st.divider()
@@ -575,12 +706,12 @@ elif menu_choice == "6. 🔒 Upcoming Weeks (Locked — W3–W5)":
       *Topic 2:* Spatial denoising (Gaussian, Median, Box, edge-preserving Bilateral, NLM) plus Unsharp Masking & Laplacian sharpening.
 
     - **Week 03: Frequency Domain Analysis & Wavelets**  
-      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
-      *Topic 1:* 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low-pass and high-pass filtering.  
-      *Topic 2:* Gibbs ringing artifact benchmarking & 2D Haar Discrete Wavelet Transform (DWT).
+      `Status:` <span class="review-badge">Active & Completed</span>  
+      *Topic 1:* 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low-pass and high-pass filtering, IDFT & Gibbs ringing benchmark.  
+      *Topic 2:* Pure NumPy 2D Haar Discrete Wavelet Transform (DWT) subbands (`LL`, `LH`, `HL`, `HH`) & energy compaction analysis.
 
     - **Week 04: Image Segmentation & Morphology**  
-      `Status:` <span class="locked-badge">Locked</span>  
+      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
       *Topic 1:* Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone edge detection.  
       *Topic 2:* Mathematical morphology (Erosion, Dilation, Opening & Closing) for tibia/fibula bone isolation.
 
