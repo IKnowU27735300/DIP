@@ -4,9 +4,9 @@ Course: DSC4019 - Digital Image Processing Mini Project | M.Tech Data Science
 Student: Anish Inamadar
 Institution: Faculty of Data Science
 
-Single Integrated Streamlit Application — Weeks 01–03 Active Pipeline.
+Single Integrated Streamlit Application — Weeks 01–04 Active Pipeline.
 Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Ray Radiographs)
-Subsequent milestones (Weeks 04-05) unlock sequentially upon prompt.
+Subsequent milestone (Week 05) unlocks upon prompt.
 """
 
 import sys
@@ -66,10 +66,16 @@ from src.frequency_analysis import (
     analyze_ringing_artifacts,
     haar_wavelet_decompose_2d,
 )
+from src.segmentation import (
+    apply_thresholding,
+    detect_edges,
+    apply_morphology,
+    apply_watershed_segmentation,
+)
 
 # Page configuration
 st.set_page_config(
-    page_title="OrthoScan AI — Weeks 01–03 DIP System | DSC4019",
+    page_title="OrthoScan AI — Weeks 01–04 DIP System | DSC4019",
     page_icon="🦴",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -163,9 +169,9 @@ def _pick_xray_source(key_prefix: str):
     return None, "", None
 
 
-# Sidebar Navigation (Weeks 01–03 Active)
+# Sidebar Navigation (Weeks 01–04 Active)
 st.sidebar.title("🦴 OrthoScan AI Navigation")
-st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestones:** **Weeks 01 – 03**")
+st.sidebar.markdown("**Student:** Anish Inamadar  \n**Course:** DSC4019 – Mini Project  \n**Dataset:** Tibia & Fibula X-Rays  \n**Active Milestones:** **Weeks 01 – 04**")
 
 menu_choice = st.sidebar.radio(
     "Select System Module:",
@@ -176,7 +182,8 @@ menu_choice = st.sidebar.radio(
         "4. (W1) Color Space Conversions & Preprocessing",
         "5. (W2) Spatial Contrast Enhancement & Filtering",
         "6. (W3) Frequency Domain & Wavelet Lab",
-        "7. 🔒 Upcoming Weeks (Locked — W4–W5)"
+        "7. (W4) Segmentation & Morphology Lab",
+        "8. 🔒 Upcoming Week (Locked — W5)"
     ]
 )
 
@@ -184,8 +191,8 @@ st.sidebar.divider()
 st.sidebar.markdown("""
 **Project Governance & Submission:**
 - 🎯 **Target Submission:** **22 Dec 2026**
-- 📌 **Active Scope:** **Weeks 01 – 03** (Review 2 Complete)
-- 🔒 **Weeks 04–05:** Locked until *"complete next week"* command.
+- 📌 **Active Scope:** **Weeks 01 – 04** (Segmentation & Morphology Ready)
+- 🔒 **Week 05:** Locked until *"complete next week"* command.
 """)
 
 # ==============================================================================
@@ -203,7 +210,7 @@ if menu_choice == "1. Project Overview & Blueprint":
     with col3:
         st.metric("Locked Dataset", "Tibia & Fibula", "2,127 X-Ray PNGs")
     with col4:
-        st.metric("Active Sprints", "Weeks 01 – 03", "29 / 29 Tests Passing")
+        st.metric("Active Sprints", "Weeks 01 – 04", "34 / 34 Tests Passing")
 
     st.divider()
     st.subheader("System Architecture & Weekly Progress Tracker")
@@ -212,22 +219,19 @@ if menu_choice == "1. Project Overview & Blueprint":
         {"Sprint": "Week 01", "Module": "Image Acquisition & Preprocessing", "Faculty Requirements Covered": "Multi-format validation (.png, .tif, .jpg, .bmp), corruption checks, 50MB limit, metadata extraction, RGB<->Gray/HSV/LAB/YCrCb, proportional resizing, normalization", "Status": "✅ Active & Completed"},
         {"Sprint": "Week 02", "Module": "Spatial Filtering & Contrast Enhancement", "Faculty Requirements Covered": "Linear Brightness/Contrast, Gamma LUT, Global HE vs. CLAHE in LAB space, Gaussian/Median/Box/Bilateral/NLM denoising, Unsharp Masking & Laplacian sharpening", "Status": "✅ Active & Completed"},
         {"Sprint": "Week 03", "Module": "Frequency Analysis & Wavelets", "Faculty Requirements Covered": "2D-FFT magnitude/phase, Ideal/Butterworth/Gaussian LPF & HPF, IDFT reconstruction, Gibbs ringing benchmark, 2D Haar DWT subbands", "Status": "✅ Active & Completed"},
-        {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Otsu & adaptive thresholding, Sobel & Canny edge detection, morphology (open/close)", "Status": "🔒 Locked (Awaiting 'complete next week')"},
-        {"Sprint": "Week 05", "Module": "Feature Extraction & Viva Review Defense", "Faculty Requirements Covered": "GLCM texture, color moments, shape descriptors, fracture/quality classifier baseline, final viva prep", "Status": "🔒 Locked"},
+        {"Sprint": "Week 04", "Module": "Segmentation & Morphology", "Faculty Requirements Covered": "Manual/Otsu/Adaptive thresholding, Sobel/Scharr/LoG/Canny edge detection, Morphological Open/Close/Gradient/Top-Hat, Distance-Transform Watershed", "Status": "✅ Active & Completed"},
+        {"Sprint": "Week 05", "Module": "Feature Extraction & Viva Review Defense", "Faculty Requirements Covered": "GLCM texture, color moments, shape descriptors, fracture/quality classifier baseline, final viva prep", "Status": "🔒 Locked (Awaiting 'complete next week')"},
     ])
     st.dataframe(arch_df, use_container_width=True, hide_index=True)
 
     st.markdown(r"""
-    ### Completed Active Scope (Weeks 01 – 03)
-    1. **Week 01 — Image Acquisition & Preprocessing:**
-       - Validated `2,127` radiographs (`2,000 fracture` RGB PNGs + `127 normal` high-res Grayscale PNGs up to `4248x4909` px) with `MAX_IMAGE_DIMENSION = 8192`.
-       - Implemented **RGB $\leftrightarrow$ Gray / HSV / CIE LAB / YCrCb** color conversions, channel decomposition, and proportional aspect-ratio resizing.
-    2. **Week 02 — Spatial Enhancement, Denoising & Sharpening:**
-       - **Topic 1 (Contrast Enhancement):** Point transforms, Global Histogram Equalization, and **CLAHE** applied strictly to $L^*$ in LAB space.
-       - **Topic 2 (Denoising & Sharpening):** Spatial smoothing (**Gaussian, Median, Box, Bilateral, NLM**) plus **Unsharp Masking** and **Laplacian 2nd-order sharpening**.
-    3. **Week 03 — Frequency Domain Analysis & Wavelets:**
-       - **Topic 1 (2D-FFT & Gibbs Ringing):** Centered log-magnitude & phase spectra, Ideal/Butterworth/Gaussian Low/High-Pass transfer functions, IDFT reconstruction, and Gibbs ringing benchmarking.
-       - **Topic 2 (2D Haar DWT):** Multi-resolution space-frequency decomposition into `LL`, `LH`, `HL`, and `HH` subbands with quantitative subband energy distribution.
+    ### Completed Active Scope (Weeks 01 – 04)
+    1. **Week 01 — Image Acquisition & Preprocessing:** Validated `2,127` radiographs (`fracture`: 2,000, `normal`: 127, up to `8192 px`) + RGB/Gray/HSV/LAB/YCrCb conversions and proportional resizing.
+    2. **Week 02 — Spatial Enhancement, Denoising & Sharpening:** Point transforms, Global HE vs. CLAHE in LAB space, Bilateral/NLM/Gaussian/Median denoising, Unsharp Masking & Laplacian sharpening.
+    3. **Week 03 — Frequency Domain Analysis & Wavelets:** Centered 2D-FFT spectra, Ideal/Butterworth/Gaussian filters, Gibbs ringing benchmark, IDFT reconstruction, and pure-NumPy 2D Haar DWT.
+    4. **Week 04 — Image Segmentation & Mathematical Morphology:**
+       - **Topic 1 (Thresholding & Edges):** Manual, Otsu optimal, and Adaptive Gaussian/Mean binarization; Sobel, Scharr, LoG, and dual-threshold Canny edge detection.
+       - **Topic 2 (Morphology & Watershed):** Ellipse/Rect/Cross Erosion, Dilation, Opening, Closing, Gradient, Top-Hat/Black-Hat, and Distance-Transform Marker-Controlled Watershed.
     """)
 
 # ==============================================================================
@@ -679,15 +683,117 @@ elif menu_choice == "6. (W3) Frequency Domain & Wavelet Lab":
             plt.close(fig_wavelet)
 
 # ==============================================================================
-# TAB 7: LOCKED UPCOMING WEEKS (WEEKS 04-05)
+# TAB 7: WEEK 04 — SEGMENTATION & MATHEMATICAL MORPHOLOGY LABORATORY
 # ==============================================================================
-elif menu_choice == "7. 🔒 Upcoming Weeks (Locked — W4–W5)":
-    st.header("🔒 Project Governance & Upcoming Milestone Roadmap")
-    st.info("Weeks 01, 02 & 03 are complete and active. Remaining modules (Weeks 04–05) unlock sequentially upon prompt.")
+elif menu_choice == "7. (W4) Segmentation & Morphology Lab":
+    st.header("✂️ Week 04 Topics 1 & 2: Thresholding, Edge Detection & Morphology")
+    st.markdown("Isolate tibia & fibula cortical bone regions using Otsu and Adaptive Gaussian thresholding, extract 1-pixel bone/fracture edges with Canny & Sobel/Scharr, clean binary masks with mathematical morphology, and separate bone shafts via Watershed.")
+
+    input_img, img_name, _ = _pick_xray_source("w4_seg")
+
+    if input_img is not None:
+        work_img = input_img
+        if max(work_img.shape[:2]) > 1024:
+            work_img = resize_image(work_img, (768, 768), preserve_aspect_ratio=True)
+            st.caption(f"ℹ️ High-resolution radiograph `{img_name}` proportionally scaled to `{work_img.shape[1]}×{work_img.shape[0]} px` for fast segmentation rendering.")
+
+        s_tab1, s_tab2, s_tab3 = st.tabs([
+            "Topic 1A: Thresholding & Binarization",
+            "Topic 1B: Gradient & Canny Edge Detection",
+            "Topic 2: Mathematical Morphology & Watershed"
+        ])
+
+        with s_tab1:
+            t_ctrl, t_view = st.columns([1, 2])
+            with t_ctrl:
+                t_method = st.selectbox(
+                    "Thresholding Method:",
+                    ["Otsu Optimal Thresholding", "Adaptive Gaussian Thresholding", "Adaptive Mean Thresholding", "Manual Global Thresholding"]
+                )
+                if t_method.startswith("Otsu"):
+                    mask_out, t_info = apply_thresholding(work_img, method="otsu")
+                    st.success(f"Optimal Otsu Threshold T* = **{t_info['threshold_value']}**")
+                    st.latex(r"\sigma_b^2(T) = \omega_0(T)\omega_1(T)[\mu_0(T) - \mu_1(T)]^2")
+                elif t_method.startswith("Adaptive Gaussian"):
+                    blk = st.slider("Local Block Size (Odd):", 5, 51, 15, 2)
+                    c_val = st.slider("Offset Constant (C):", -10.0, 15.0, 3.0, 0.5)
+                    mask_out, t_info = apply_thresholding(work_img, method="adaptive_gaussian", block_size=blk, c_val=c_val)
+                elif t_method.startswith("Adaptive Mean"):
+                    blk = st.slider("Local Block Size (Odd):", 5, 51, 15, 2)
+                    c_val = st.slider("Offset Constant (C):", -10.0, 15.0, 3.0, 0.5)
+                    mask_out, t_info = apply_thresholding(work_img, method="adaptive_mean", block_size=blk, c_val=c_val)
+                else:
+                    cutoff_t = st.slider("Manual Cutoff Threshold (T):", 0, 255, 128, 1)
+                    mask_out, t_info = apply_thresholding(work_img, method="manual", threshold=cutoff_t)
+
+                st.metric("Foreground Coverage", f"{t_info['foreground_pct']}%")
+                st.metric("Background Coverage", f"{t_info['background_pct']}%")
+
+            with t_view:
+                fig_t = create_side_by_side_comparison(work_img, mask_out, title_orig=f"Original ({img_name})", title_proc=t_method)
+                st.pyplot(fig_t)
+                plt.close(fig_t)
+
+        with s_tab2:
+            e_ctrl, e_view = st.columns([1, 2])
+            with e_ctrl:
+                e_method = st.selectbox("Edge Operator:", ["Canny (Hysteresis)", "Sobel Gradient", "Scharr Gradient", "Laplacian of Gaussian (LoG)"])
+                if e_method.startswith("Canny"):
+                    tl = st.slider("Lower Threshold (T_low):", 10, 150, 50, 5)
+                    th = st.slider("Upper Threshold (T_high):", 50, 250, 150, 5)
+                    edge_out, e_info = detect_edges(work_img, method="canny", t_low=tl, t_high=th)
+                elif e_method.startswith("Sobel"):
+                    ks = st.select_slider("Kernel Aperture:", [3, 5, 7], value=3)
+                    edge_out, e_info = detect_edges(work_img, method="sobel", ksize=ks)
+                elif e_method.startswith("Scharr"):
+                    edge_out, e_info = detect_edges(work_img, method="scharr")
+                else:
+                    ks = st.select_slider("Kernel Aperture:", [3, 5, 7], value=3, key="log_ks")
+                    edge_out, e_info = detect_edges(work_img, method="log", ksize=ks)
+
+                st.metric("Detected Edge Density", f"{e_info['edge_density_pct']}%")
+
+            with e_view:
+                fig_e = create_side_by_side_comparison(work_img, edge_out, title_orig=f"Original ({img_name})", title_proc=e_method)
+                st.pyplot(fig_e)
+                plt.close(fig_e)
+
+        with s_tab3:
+            m_ctrl, m_view = st.columns([1, 2])
+            with m_ctrl:
+                m_mode = st.radio("Select Region/Shape Method:", ["Mathematical Morphology", "Distance-Transform Watershed"])
+                if m_mode == "Mathematical Morphology":
+                    m_op = st.selectbox("Morphological Operator:", ["opening", "closing", "erosion", "dilation", "gradient", "tophat", "blackhat"])
+                    se_shape = st.selectbox("Structuring Element:", ["ellipse", "rect", "cross"])
+                    se_k = st.select_slider("Kernel Size:", [3, 5, 7, 9, 11], value=5)
+                    iters = st.slider("Iterations:", 1, 5, 1, 1)
+                    morph_out, m_info = apply_morphology(work_img, op=m_op, shape=se_shape, kernel_size=se_k, iterations=iters)
+                    st.metric("Structuring Element", m_info["structuring_element"])
+                    st.metric("Result Coverage", f"{m_info['foreground_pct']}%")
+                    right_title = f"Morphology: {m_op} ({se_shape} {se_k}x{se_k})"
+                else:
+                    dist_r = st.slider("Foreground Distance Ratio:", 0.10, 0.85, 0.35, 0.05)
+                    open_k = st.select_slider("Pre-Opening Kernel:", [3, 5, 7], value=3)
+                    morph_out, _, ws_info = apply_watershed_segmentation(work_img, min_dist_ratio=dist_r, opening_ksize=open_k)
+                    st.metric("Separated Bone/Foreground Regions", ws_info["detected_regions"])
+                    st.metric("Max Euclidean Distance", f"{ws_info['max_distance_px']} px")
+                    right_title = f"Watershed Boundaries ({ws_info['detected_regions']} regions)"
+
+            with m_view:
+                fig_m = create_side_by_side_comparison(work_img, morph_out, title_orig=f"Original ({img_name})", title_proc=right_title)
+                st.pyplot(fig_m)
+                plt.close(fig_m)
+
+# ==============================================================================
+# TAB 8: LOCKED UPCOMING WEEK (WEEK 05)
+# ==============================================================================
+elif menu_choice == "8. 🔒 Upcoming Week (Locked — W5)":
+    st.header("🔒 Project Governance & Final Milestone Roadmap")
+    st.info("Weeks 01–04 are complete and active. Final Week 05 (Feature Extraction & Intelligent Analytics) unlocks upon prompt.")
 
     st.markdown("""
-    > 💬 **How to unlock Week 04:**  
-    > Simply say: **"complete next week"** or **"complete upto week 4"**!
+    > 💬 **How to unlock Week 05:**  
+    > Simply say: **"complete next week"** or **"complete upto week 5"**!
     """)
 
     st.divider()
@@ -695,28 +801,14 @@ elif menu_choice == "7. 🔒 Upcoming Weeks (Locked — W4–W5)":
     st.markdown(r"""
     ### 📅 Weekly Implementation Schedule (Bone Fracture Dataset - Tibia & Fibula)
 
-    - **Week 01: Image Acquisition & Preprocessing**  
-      `Status:` <span class="review-badge">Active & Completed</span>  
-      *Topic 1:* Multi-format ingestion, validation up to `8192 px`, metadata extraction, Tibia & Fibula X-ray inventory (`2,000 fracture` + `127 normal`).  
-      *Topic 2:* Color space standardization (RGB $\leftrightarrow$ Gray, HSV, LAB, YCrCb), channel decomposition, proportional resizing, normalization.
-
-    - **Week 02: Spatial Filtering & Contrast Enhancement**  
-      `Status:` <span class="review-badge">Active & Completed</span>  
-      *Topic 1:* Global Histogram Equalization vs. CLAHE in CIE LAB space, Power-Law Gamma LUT & linear transforms.  
-      *Topic 2:* Spatial denoising (Gaussian, Median, Box, edge-preserving Bilateral, NLM) plus Unsharp Masking & Laplacian sharpening.
-
-    - **Week 03: Frequency Domain Analysis & Wavelets**  
-      `Status:` <span class="review-badge">Active & Completed</span>  
-      *Topic 1:* 2D Discrete Fourier Transform (2D-FFT), Ideal/Butterworth/Gaussian low-pass and high-pass filtering, IDFT & Gibbs ringing benchmark.  
-      *Topic 2:* Pure NumPy 2D Haar Discrete Wavelet Transform (DWT) subbands (`LL`, `LH`, `HL`, `HH`) & energy compaction analysis.
-
-    - **Week 04: Image Segmentation & Morphology**  
-      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
-      *Topic 1:* Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone edge detection.  
-      *Topic 2:* Mathematical morphology (Erosion, Dilation, Opening & Closing) for tibia/fibula bone isolation.
-
+    - **Week 01: Image Acquisition & Preprocessing** — <span class="review-badge">Active & Completed</span>
+    - **Week 02: Spatial Filtering & Contrast Enhancement** — <span class="review-badge">Active & Completed</span>
+    - **Week 03: Frequency Domain Analysis & Wavelets** — <span class="review-badge">Active & Completed</span>
+    - **Week 04: Image Segmentation & Morphology** — <span class="review-badge">Active & Completed</span>  
+      *Topic 1:* Global/Otsu/Adaptive thresholding + Sobel, Scharr, LoG, and Canny edge detection.  
+      *Topic 2:* Ellipse/Rect/Cross mathematical morphology & Distance-Transform Marker-Controlled Watershed.
     - **Week 05: Feature Extraction, Intelligent Analytics & Viva Defense**  
-      `Status:` <span class="locked-badge">Locked</span>  
+      `Status:` <span class="locked-badge">Locked</span> *(Unlocks on 'complete next week')*  
       *Topic 1:* Morphometric contour features, intensity moment statistics, Gray-Level Co-occurrence Matrix (GLCM) trabecular texture.  
       *Topic 2:* Scoped Fracture vs. Normal classifier baseline, quantitative evaluation metrics, and final viva review pack.
     """, unsafe_allow_html=True)

@@ -1,96 +1,52 @@
 # Weekly Progress Report — Week 4 (29 Nov – 05 Dec 2026)
-**Project Title:** AI-Based Intelligent Image Processing and Analysis System  
+**Project Title:** AI-Based Intelligent Image Processing and Analysis System (OrthoScan AI)  
 **Course:** DSC4019 – Digital Image Processing | M.Tech Data Science  
 **Student:** Anish Inamadar  
 **Target Project Submission Date:** **22 December 2026**  
-**Milestone:** Segmentation, Edge Detection & Mathematical Morphology  
+**Primary Dataset:** **Bone Fracture Dataset - Tibia and Fibula** (`2,000 fracture` + `127 normal` X-Rays)  
+**Milestone:** Segmentation, Edge Detection & Mathematical Morphology (`Weeks 01–04 Active`)  
 
 ---
 
 ## 📌 This Week's 2 Main Topics
-1. **Topic 1:** Image Segmentation & Binarization (Global Thresholding, Otsu's Optimal Thresholding, Adaptive Gaussian Binarization) (`src/segmentation.py`)
-2. **Topic 2:** Gradient Edge Detection (Sobel, Scharr, Multi-Stage Canny with Hysteresis) & Mathematical Morphology (Erosion, Dilation, Opening, Closing, Watershed) (`src/segmentation.py`)
+1. **Topic 1:** Thresholding & Binarization (Manual, Otsu's Optimal, Adaptive Gaussian/Mean) + Gradient/Canny Edge Detection (`src/segmentation.py`)
+2. **Topic 2:** Mathematical Morphology (Erosion, Dilation, Opening, Closing, Gradient, Top-Hat/Black-Hat) & Distance-Transform Marker-Controlled Watershed (`src/segmentation.py`)
 
 ---
 
 ## 💬 How to Explain Week 4 to Your Professor (30-Second Talk Track)
 
-> *"Good morning, Professor. In Week 4, I developed our **Image Segmentation and Morphology Engine** (`src/segmentation.py`), covering two core topics for isolating biological structures:  
-> **First (Topic 1):** I implemented **Thresholding & Binarization**. I built manual thresholding, **Otsu’s optimal thresholding** (which automatically finds the threshold that minimizes intra-class variance between cells and background), and **Adaptive Gaussian Thresholding** to handle uneven radiographic X-ray imaging illumination.  
-> **Second (Topic 2):** I built **Edge Detection & Mathematical Morphology**. I implemented **Sobel and Scharr gradient operators**, followed by the multi-stage **Canny Edge Detector** with non-maximum suppression and dual-threshold hysteresis. Then, I added **Morphological Operations** (erosion to detach touching cells, dilation to bridge broken membranes, opening to eliminate background noise, and closing to seal internal vacuoles), and concluded with **Distance-Transform Watershed Segmentation** to resolve clumped cortical bone edges.  
-> This allows us to separate foreground biological cells from background cleanly."*
+> *"Good morning, Professor. In Week 4, I built our **Image Segmentation & Mathematical Morphology Engine** (`src/segmentation.py`) for isolating tibia and fibula bone regions:  
+> **First (Topic 1):** I implemented manual, **Otsu optimal thresholding** (which automatically computed $T^* = 47.0$ on `fracture/0.png` and $T^* = 195.0$ on high-res `normal/0.png` in `< 0.8 ms`), and **Adaptive Gaussian thresholding** to handle uneven X-ray exposure. For boundary localization, I built **Sobel, Scharr, Laplacian of Gaussian (LoG), and dual-threshold Canny edge detection**, showing how Canny produces clean 1-pixel cortical bone contours (`2.47%` edge density on `fracture/0.png`, `0.42%` on `normal/0.png`).  
+> **Second (Topic 2):** I implemented **Elliptical, Rectangular, and Cross structuring-element Morphology** (Erosion, Dilation, Opening, Closing, Gradient, Top-Hat, Black-Hat) plus **Distance-Transform Marker-Controlled Watershed Segmentation**, which cleanly separated `2` bone/anatomical regions on `normal/0.png` in `6.47 ms`.  
+> All **34 automated unit tests** pass and both dashboards are live."*
 
 ---
 
-## 🔍 Topic 1: Image Segmentation & Thresholding (Otsu & Adaptive)
+## 📊 Real Empirical Results on Tibia & Fibula Radiographs
 
-### What It Means in Simple Words:
-Segmentation means separating the "objects of interest" (cells, nuclei, bacteria) from the background. Binarization turns a grayscale image into pure black (background) and pure white (foreground).
-
-### What We Built:
-1. **Manual Thresholding:**
-   - Lets the user pick a fixed cutoff $T \in [0, 255]$: if pixel $> T$, turn white, else black.
-2. **Otsu’s Optimal Thresholding (`apply_thresholding`):**
-   - You don't have to guess the threshold!
-   - Otsu's algorithm scans all 256 possible intensity levels and calculates the **within-class variance** $\sigma_w^2(T)$ and **between-class variance** $\sigma_b^2(T)$:
-     $$\sigma_b^2(T) = \omega_0(T) \omega_1(T) [\mu_0(T) - \mu_1(T)]^2$$
-   - It automatically selects the exact threshold $T^*$ that maximizes the separation between the foreground and background peaks in the histogram.
-3. **Adaptive Gaussian Thresholding:**
-   - Under non-uniform radiographic X-ray imaging lighting (e.g., center is bright, corners are dark), a single global threshold fails.
-   - Adaptive thresholding calculates a local threshold for every individual pixel based on a Gaussian-weighted neighborhood, handling uneven illumination seamlessly.
-
----
-
-## 🔍 Topic 2: Gradient Edge Detection & Mathematical Morphology
-
-### What It Means in Simple Words:
-- **Edge Detection:** Finds boundaries where pixel brightness changes rapidly.
-- **Morphology:** Uses small geometrical shapes (structuring elements like disks or rectangles) to clean up binary masks, disconnect touching objects, and fill holes.
-
-### What We Built:
-1. **Gradient Operators (Sobel & Scharr):**
-   - Convolves the image with horizontal ($G_x$) and vertical ($G_y$) derivative kernels:
-     $$G = \sqrt{G_x^2 + G_y^2}, \quad \theta = \arctan\left(\frac{G_y}{G_x}\right)$$
-   - Produces gradient magnitude and orientation maps of cortical bone edges.
-2. **Canny Edge Detection (Multi-Stage):**
-   - Step 1: Smooth with Gaussian filter to reduce noise.
-   - Step 2: Calculate gradient magnitude and angle.
-   - Step 3: **Non-Maximum Suppression (NMS)** to thin thick edge boundaries down to 1-pixel width.
-   - Step 4: **Dual-Threshold Hysteresis:** Uses two thresholds ($T_{\text{low}}$ and $T_{\text{high}}$) to keep strong edges and only retain weak edges if they are connected to strong edges.
-3. **Mathematical Morphology (`apply_morphology`):**
-   - **Erosion ($A \ominus B$):** Shrinks white regions; peels off surface noise and separates touching cells.
-   - **Dilation ($A \oplus B$):** Expands white regions; bridges small gaps in broken cortical bone fracture boundaries.
-   - **Opening ($A \circ B = (A \ominus B) \oplus B$):** Erosion followed by dilation; eliminates small background noise specks while preserving cell sizes.
-   - **Closing ($A \bullet B = (A \oplus B) \ominus B$):** Dilation followed by erosion; fills tiny dark holes inside soft tissue / trabecular bone.
-4. **Marker-Controlled Watershed Segmentation:**
-   - Computes Euclidean distance transform on binary masks to locate cell centers (seeds).
-   - Treats the image as a topographic surface where brightness represents elevation, flooding from seeds to cleanly delineate boundaries between touching cells.
-
----
-
-## 📊 Key Results to Show Your Professor
-
-| Technique | Purpose in Orthopedic X-Ray | Primary Advantage |
-| :--- | :--- | :--- |
-| **Otsu Thresholding** | Unsupervised foreground/background split | Zero manual parameter tuning required |
-| **Adaptive Gaussian** | Correcting uneven X-ray exposure | Accurately segments cortical bone across shaded regions |
-| **Canny Edge Detector** | Cell boundary delineation | Thin, continuous 1-pixel edges via hysteresis |
-| **Morphological Opening**| Background debris cleaning | Removes optical specks without altering cell shape |
-| **Watershed Transform** | Clumped cell separation | Accurately separates touching overlapping cells |
+| Technique | `fracture/0.png` (`224×224`) | `normal/0.png` (`407×512`) | Physical Meaning to Show Professor |
+| :--- | :---: | :---: | :--- |
+| **Otsu Optimal Thresholding** | $T^*=47.0$, fg=`72.66%` (`0.79 ms`) | $T^*=195.0$, fg=`76.28%` (`0.66 ms`) | Automatically separates bone/limb from X-ray air background |
+| **Adaptive Gaussian (`15×15`)** | fg=`87.84%` | fg=`92.15%` | Handles uneven exposure shading across clinical plates |
+| **Sobel / Scharr Gradient** | `3.25%` / `3.03%` edges (`<1 ms`) | `2.42%` / `2.00%` edges (`~3.3 ms`) | Directional first-derivative gradient maps |
+| **Canny Edge (`50, 150`)** | `2.47%` edges (`0.61 ms`) | `0.42%` edges (`0.87 ms`) | Thin 1-pixel cortical boundaries via NMS & hysteresis |
+| **Morphological Gradient (`5×5`)** | Outline = `1.02%` | Outline = `0.02%` | Crisp outer cortical contour mask |
+| **Watershed Segmentation** | `1` region (`max_dist=91.47 px`, `8.9 ms`) | **`2` regions** (`max_dist=214.63 px`, `6.47 ms`) | Separates touching anatomical structures from Euclidean centers |
+| **Cumulative Unit Tests** | **34 / 34 Passed (`0.41 s`)** | — | Acquisition (8) + Preproc (6) + Enhancement (8) + Freq (7) + Seg (5) |
 
 ---
 
 ## 🎓 Viva Questions for Week 4 & Simple Answers
 
-### Q1: *"How does Otsu's method choose the threshold mathematically?"*
-> **Answer:** *"Otsu’s algorithm iterates through all possible threshold values $t \in [0, 255]$ and computes the between-class variance: $\sigma_b^2(t) = \omega_0(t) \omega_1(t) [\mu_0(t) - \mu_1(t)]^2$, where $\omega_0, \omega_1$ are the probabilities of the background and foreground classes, and $\mu_0, \mu_1$ are their mean intensities. The optimal threshold $T^*$ is selected where the between-class variance is maximized, which simultaneously minimizes the within-class variance."*
+### Q1: *"Why did Otsu pick $T^* = 47.0$ on `fracture/0.png` vs $T^* = 195.0$ on `normal/0.png`?"*
+> **Answer:** *"Otsu’s algorithm maximizes between-class variance $\sigma_b^2(T) = \omega_0(T)\omega_1(T)[\mu_0(T)-\mu_1(T)]^2$. Because different X-ray machines have completely different brightness exposures, a hardcoded cutoff like $T=128$ would fail on one of them—Otsu adapts automatically to each radiograph's intensity distribution."*
 
-### Q2: *"What is the difference between Morphological Opening and Closing?"*
-> **Answer:** *"Opening is an erosion followed by a dilation ($A \circ B = (A \ominus B) \oplus B$). It removes small bright foreground noise specks and smooths object contours without noticeably changing object area. Closing is a dilation followed by an erosion ($A \bullet B = (A \oplus B) \ominus B$). It fills small dark holes, bridges narrow gaps in cortical bone fracture boundaries, and joins closely spaced components."*
+### Q2: *"What is the difference between Morphological Opening and Closing on bone masks?"*
+> **Answer:** *"Opening ($A \circ B = (A \ominus B) \oplus B$) erodes first then dilates to remove isolated tiny white noise specks outside the bone without shrinking bone thickness. Closing ($A \bullet B = (A \oplus B) \ominus B$) dilates first then erodes to fill tiny dark trabecular holes inside bone masks."*
 
 ---
 
 ## 📁 Evidence Files
-- Code: `src/segmentation.py`, `src/visualization.py`, `app.py`
-- Tests: `tests/test_segmentation.py`
-- UI: Interactive Segmentation Laboratory in Tab 6 of Streamlit
+- Code: `src/segmentation.py`, `app.py`, `server.py`, `frontend/`
+- Tests: `tests/test_segmentation.py` (5 passing tests; cumulative **34 / 34 passed**)

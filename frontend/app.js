@@ -1,5 +1,5 @@
 /**
- * OrthoScan AI — Weeks 01–03 Interactive Frontend Logic.
+ * OrthoScan AI — Weeks 01–04 Interactive Frontend Logic.
  * Course: DSC4019 Digital Image Processing | M.Tech Data Science
  * Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Rays)
  * Student: Anish Inamadar
@@ -43,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const prepControls = document.getElementById("prepControls");
   const spatialControls = document.getElementById("spatialControls");
   const freqControls = document.getElementById("freqControls");
+  const segControls = document.getElementById("segControls");
   const lockedControls = document.getElementById("lockedControls");
 
   const activeWeekView = document.getElementById("activeWeekView");
@@ -291,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchmove", handleSliderMove);
 
   // ---------------------------------------------------------------------------
-  // 4. TAB SWITCHING (WEEKS 01-03)
+  // 4. TAB SWITCHING (WEEKS 01-04)
   // ---------------------------------------------------------------------------
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -305,6 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
       prepControls.classList.add("hidden");
       spatialControls.classList.add("hidden");
       freqControls.classList.add("hidden");
+      if (segControls) segControls.classList.add("hidden");
       lockedControls.classList.add("hidden");
 
       if (tabId === "tab-dataset") {
@@ -325,6 +327,10 @@ document.addEventListener("DOMContentLoaded", () => {
         lockedWeeksView.classList.add("hidden");
       } else if (tabId === "tab-frequency") {
         freqControls.classList.remove("hidden");
+        activeWeekView.classList.remove("hidden");
+        lockedWeeksView.classList.add("hidden");
+      } else if (tabId === "tab-segmentation") {
+        if (segControls) segControls.classList.remove("hidden");
         activeWeekView.classList.remove("hidden");
         lockedWeeksView.classList.add("hidden");
       } else if (tabId === "tab-locked") {
@@ -660,6 +666,75 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } catch (err) {
         alert("Frequency operation failed: " + err);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7C. WEEK 04 SEGMENTATION & MORPHOLOGY LAB CONTROLS
+  // ---------------------------------------------------------------------------
+  const segMethod = document.getElementById("segMethod");
+  const segParamsManual = document.getElementById("seg-params-manual");
+  const segParamsCanny = document.getElementById("seg-params-canny");
+  const segParamsMorph = document.getElementById("seg-params-morph");
+  const segParamsWs = document.getElementById("seg-params-watershed");
+  const applySegBtn = document.getElementById("applySegBtn");
+
+  setupSliderSync("segThresh", "segThreshVal");
+  setupSliderSync("cannyLow", "cannyLowVal");
+  setupSliderSync("cannyHigh", "cannyHighVal");
+  setupSliderSync("wsRatio", "wsRatioVal");
+  const morphKSlider = document.getElementById("morphK");
+  const morphKVal = document.getElementById("morphKVal");
+  if (morphKSlider && morphKVal) {
+    morphKSlider.addEventListener("input", () => {
+      morphKVal.textContent = `${morphKSlider.value}x${morphKSlider.value}`;
+    });
+  }
+
+  if (segMethod) {
+    segMethod.addEventListener("change", () => {
+      const m = segMethod.value;
+      if (segParamsManual) segParamsManual.classList.toggle("hidden", m !== "manual");
+      if (segParamsCanny) segParamsCanny.classList.toggle("hidden", m !== "canny");
+      if (segParamsMorph) segParamsMorph.classList.toggle("hidden", m !== "morphology");
+      if (segParamsWs) segParamsWs.classList.toggle("hidden", m !== "watershed");
+    });
+  }
+
+  if (applySegBtn) {
+    applySegBtn.addEventListener("click", async () => {
+      if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+      hideExtraGalleries();
+
+      const method = segMethod.value;
+      const params = {};
+      if (method === "manual") {
+        params.threshold = parseInt(document.getElementById("segThresh").value);
+      } else if (method === "canny") {
+        params.t_low = parseInt(document.getElementById("cannyLow").value);
+        params.t_high = parseInt(document.getElementById("cannyHigh").value);
+      } else if (method === "morphology") {
+        params.morph_op = document.getElementById("morphOpSelect").value;
+        params.shape = document.getElementById("morphShapeSelect").value;
+        params.kernel_size = parseInt(document.getElementById("morphK").value);
+      } else if (method === "watershed") {
+        params.dist_ratio = parseFloat(document.getElementById("wsRatio").value);
+        params.kernel_size = 3;
+      }
+
+      try {
+        const res = await fetch("/api/process/segmentation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: currentImageBase64, method, params })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        setImageState(currentImageBase64, data.segmented_image, data.metadata, data.threshold_info, data.latency_ms);
+        opBadge.textContent = data.threshold_info;
+      } catch (err) {
+        alert("Segmentation operation failed: " + err);
       }
     });
   }

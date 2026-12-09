@@ -19,6 +19,8 @@ All experiments must identify whether the input is original Tibia & Fibula radio
 | **EXP-004** | 08-Dec-2026 | `fracture/0.png` (`224×224`) | Raw Radiograph | All-Pass 2D-FFT & IDFT Reconstruction | Full Spectrum ($H=1$) | MAE `0.204` px | 0.9981 | IDFT Roundtrip | 3.73 ms | `tests/test_frequency.py` |
 | **EXP-005** | 08-Dec-2026 | `fracture/0.png` (`224×224`) | Low-Pass Ringing Benchmark | Ideal vs. Butterworth vs. Gaussian LPF | Cutoff $D_0=25$, Order $n=2$ | 30.46 / 31.48 / **32.34 dB** | 0.8911 / 0.9483 / **0.9603** | Zero Ringing in GLPF | 4.2 ms | `src/frequency_analysis.py` |
 | **EXP-006** | 08-Dec-2026 | `fracture/0.png` & `normal/0.png` | Multi-Res Subbands | 2D Haar Wavelet Decomposition (DWT) | Level 1 (`LL, LH, HL, HH`) | Conservative | 1.0 (Energy) | LL `99.49%` / `99.99%` | 0.66 / 3.04 ms | `src/frequency_analysis.py` |
+| **EXP-007** | 09-Dec-2026 | `fracture/0.png` & `normal/0.png` | Raw Radiographs | Otsu Thresholding + Canny Edge Detection | Otsu auto $T^*$, Canny $(50, 150)$ | N/A | N/A | $T^*=47.0 / 195.0$, Edges `2.47% / 0.42%` | 0.79 / 0.66 ms | `src/segmentation.py` |
+| **EXP-008** | 09-Dec-2026 | `normal/0.png` (`407×512`) | Raw Radiograph | Elliptical Opening + Distance-Transform Watershed | `kernel=3×3`, `dist_ratio=0.35` | N/A | N/A | `2` Regions (`max_dist=214.6 px`) | 6.47 ms | `tests/test_segmentation.py` |
 
 ---
 

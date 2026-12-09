@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Weeks 01–03)</title>
+  <title>OrthoScan AI — Tibia & Fibula Bone Fracture DIP System (Weeks 01–04)</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
       </div>
       <div class="meta-item">
         <span class="meta-label">Active Milestones</span>
-        <span class="meta-val" style="color: #34d399;">Weeks 01 – 03 Active</span>
+        <span class="meta-val" style="color: #34d399;">Weeks 01 – 04 Active</span>
       </div>
     </div>
   </header>
@@ -45,14 +45,15 @@
     <aside class="sidebar">
       <!-- NAVIGATION TABS -->
       <div class="nav-section">
-        <label class="section-title">ACTIVE MODULES (WEEKS 01 – 03)</label>
+        <label class="section-title">ACTIVE MODULES (WEEKS 01 – 04)</label>
         <div class="tab-btn-group">
           <button class="tab-btn active" data-tab="tab-dataset">📁 1. Bone X-Ray Dataset Explorer</button>
           <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation (W1)</button>
           <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing (W1)</button>
           <button class="tab-btn" data-tab="tab-spatial">✨ 4. Spatial Enhancement & Filters (W2)</button>
           <button class="tab-btn" data-tab="tab-frequency">🌐 5. Frequency & Wavelets Lab (W3)</button>
-          <button class="tab-btn" data-tab="tab-locked">🔒 6. Upcoming Weeks (Locked W4–W5)</button>
+          <button class="tab-btn" data-tab="tab-segmentation">✂️ 6. Segmentation & Morphology (W4)</button>
+          <button class="tab-btn" data-tab="tab-locked">🔒 7. Upcoming Week (Locked W5)</button>
         </div>
       </div>
 
@@ -367,14 +368,102 @@
           <button class="action-btn primary" id="applyFreqBtn">🌐 Compute 2D-FFT / Wavelet</button>
         </div>
 
-        <!-- 6. LOCKED WEEKS NOTICE -->
+        <!-- 6. WEEK 04: SEGMENTATION & MORPHOLOGY CONTROLS -->
+        <div id="segControls" class="module-controls hidden">
+          <label class="section-title">WEEK 04: SEGMENTATION & MORPHOLOGY</label>
+
+          <div class="form-group">
+            <label for="segMethod">Method:</label>
+            <select id="segMethod">
+              <option value="otsu">Otsu Optimal Thresholding</option>
+              <option value="adaptive">Adaptive Gaussian Thresholding</option>
+              <option value="manual">Manual Global Thresholding</option>
+              <option value="canny">Multi-Stage Canny Edge Detection</option>
+              <option value="sobel">Sobel Gradient Magnitude</option>
+              <option value="scharr">Scharr Gradient Magnitude</option>
+              <option value="morphology">Mathematical Morphology (Open/Close/Gradient)</option>
+              <option value="watershed">Marker-Controlled Watershed Segmentation</option>
+            </select>
+          </div>
+
+          <div class="param-subgroup hidden" id="seg-params-manual">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Threshold (T)</span>
+                <span id="segThreshVal">128</span>
+              </div>
+              <input type="range" id="segThresh" min="10" max="245" step="5" value="128">
+            </div>
+          </div>
+
+          <div class="param-subgroup hidden" id="seg-params-canny">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Lower Threshold</span>
+                <span id="cannyLowVal">50</span>
+              </div>
+              <input type="range" id="cannyLow" min="10" max="150" step="5" value="50">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Upper Threshold</span>
+                <span id="cannyHighVal">150</span>
+              </div>
+              <input type="range" id="cannyHigh" min="60" max="250" step="5" value="150">
+            </div>
+          </div>
+
+          <div class="param-subgroup hidden" id="seg-params-morph">
+            <div class="form-group">
+              <label for="morphOpSelect">Morphological Operator:</label>
+              <select id="morphOpSelect">
+                <option value="opening">Opening (Noise Speckle Removal)</option>
+                <option value="closing">Closing (Fill Cortical Holes)</option>
+                <option value="erosion">Erosion</option>
+                <option value="dilation">Dilation</option>
+                <option value="gradient">Morphological Gradient (Bone Outline)</option>
+                <option value="tophat">Top-Hat Transform</option>
+                <option value="blackhat">Black-Hat Transform</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="morphShapeSelect">Structuring Element:</label>
+              <select id="morphShapeSelect">
+                <option value="ellipse">Elliptical / Disk</option>
+                <option value="rect">Rectangular</option>
+                <option value="cross">Cross</option>
+              </select>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Kernel Size</span>
+                <span id="morphKVal">5x5</span>
+              </div>
+              <input type="range" id="morphK" min="3" max="11" step="2" value="5">
+            </div>
+          </div>
+
+          <div class="param-subgroup hidden" id="seg-params-watershed">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Foreground Distance Ratio</span>
+                <span id="wsRatioVal">0.35</span>
+              </div>
+              <input type="range" id="wsRatio" min="0.15" max="0.80" step="0.05" value="0.35">
+            </div>
+          </div>
+
+          <button class="action-btn primary" id="applySegBtn">✂️ Run Week 04 Segmentation</button>
+        </div>
+
+        <!-- 7. LOCKED WEEKS NOTICE -->
         <div id="lockedControls" class="module-controls hidden">
           <label class="section-title">PROJECT GOVERNANCE</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
-            Weeks 01, 02 & 03 are complete. Subsequent project milestones (Weeks 04 to 05) are scheduled and locked.
+            Weeks 01–04 are complete. Final milestone (Week 05) is scheduled and locked.
           </p>
           <div class="unlock-callout" style="margin-top: 0.8rem;">
-            💬 Say <strong>"complete next week"</strong> to activate Week 04!
+            💬 Say <strong>"complete next week"</strong> to activate Week 05!
           </div>
         </div>
       </div>
@@ -535,7 +624,7 @@
           </div>
 
           <div class="unlock-callout" style="margin-top: 1rem;">
-            ℹ️ <strong>Current Status:</strong> <strong>Weeks 01, 02 & 03</strong> are active and completed. Weeks 04–05 are locked and unlock sequentially when you instruct: <strong>"complete next week"</strong>.
+            ℹ️ <strong>Current Status:</strong> <strong>Weeks 01–04</strong> are active and completed. Final <strong>Week 05</strong> is locked until you instruct: <strong>"complete next week"</strong>.
           </div>
 
           <div class="locked-roadmap">
@@ -570,13 +659,13 @@
             </div>
 
             <!-- WEEK 04 -->
-            <div class="roadmap-card locked">
+            <div class="roadmap-card active">
               <div class="roadmap-info">
-                <h4>🔒 Week 04: Image Segmentation & Morphology</h4>
-                <p><strong>Topic 1:</strong> Global Otsu optimal thresholding, Adaptive Gaussian local thresholding, Sobel & Canny bone edge detection.<br>
-                   <strong>Topic 2:</strong> Mathematical morphology (Erosion, Dilation, Morphological Opening & Closing with elliptical kernels).</p>
+                <h4>✅ Week 04: Image Segmentation & Morphology</h4>
+                <p><strong>Topic 1:</strong> Global/Otsu/Adaptive Gaussian thresholding, Sobel, Scharr & multi-stage Canny bone edge detection.<br>
+                   <strong>Topic 2:</strong> Mathematical morphology (Opening, Closing, Erosion, Dilation, Gradient, Top-Hat) & Distance-Transform Watershed.</p>
               </div>
-              <span class="status-pill locked">Locked</span>
+              <span class="status-pill done">Active & Completed</span>
             </div>
 
             <!-- WEEK 05 -->

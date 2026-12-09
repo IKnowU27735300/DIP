@@ -40,6 +40,12 @@ from src.frequency_analysis import (
     analyze_ringing_artifacts,
     haar_wavelet_decompose_2d,
 )
+from src.segmentation import (
+    apply_thresholding,
+    detect_edges,
+    apply_morphology,
+    apply_watershed_segmentation,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -411,52 +417,51 @@ def process_segmentation():
 
     t0 = time.perf_counter()
     img = base64_to_array(data["image"])
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    if max(img.shape[:2]) > 1024:
+        img = resize_image(img, (768, 768), preserve_aspect_ratio=True)
+
     params = data.get("params", {})
     method = data.get("method", "otsu").lower()
+    extra_info = {}
 
-    if method == "otsu":
-        blur = cv2.GaussianBlur(gray, (5, 5), 0)
-        thresh_val, binary = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    elif method == "adaptive":
-        block = int(params.get("block_size", 11))
-        if block % 2 == 0:
-            block += 1
-        c_val = float(params.get("c_val", 2.0))
-        binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, block, c_val)
-        thresh_val = "Adaptive Gaussian"
-    elif method == "canny":
+    if method in {"otsu", "manual", "adaptive", "adaptive_gaussian", "adaptive_mean"}:
+        m_name = "adaptive_gaussian" if method == "adaptive" else method
+        thresh = int(params.get("threshold", 128))
+        blk = int(params.get("block_size", 15))
+        c_v = float(params.get("c_val", 3.0))
+        res_img, extra_info = apply_thresholding(img, method=m_name, threshold=thresh, block_size=blk, c_val=c_v)
+        thresh_val = f"{m_name.upper()} (T={extra_info['threshold_value']}, fg={extra_info['foreground_pct']}%)"
+    elif method in {"canny", "sobel", "scharr", "log"}:
         t1 = int(params.get("t_low", 50))
         t2 = int(params.get("t_high", 150))
-        binary = cv2.Canny(gray, t1, t2)
-        thresh_val = f"Canny ({t1}, {t2})"
-    elif method == "sobel":
-        gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
-        gy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
-        mag = np.hypot(gx, gy)
-        binary = cv2.normalize(mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
-        thresh_val = "Sobel Gradient"
+        res_img, extra_info = detect_edges(img, method=method, t_low=t1, t_high=t2, ksize=3)
+        thresh_val = f"{method.upper()} (edges={extra_info['edge_density_pct']}%)"
     elif method == "morphology":
         op_name = params.get("morph_op", "opening").lower()
+        se_shape = params.get("shape", "ellipse").lower()
+        k_sz = int(params.get("kernel_size", 5))
+        iters = int(params.get("iterations", 1))
+        res_img, extra_info = apply_morphology(img, op=op_name, shape=se_shape, kernel_size=k_sz, iterations=iters)
+        thresh_val = f"Morphology: {op_name} ({se_shape} {k_sz}x{k_sz})"
+    elif method == "watershed":
+        dist_r = float(params.get("dist_ratio", 0.35))
         k_sz = int(params.get("kernel_size", 3))
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_sz, k_sz))
-        _, bin_mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        if op_name == "erosion":
-            binary = cv2.erode(bin_mask, kernel, iterations=1)
-        elif op_name == "dilation":
-            binary = cv2.dilate(bin_mask, kernel, iterations=1)
-        elif op_name == "opening":
-            binary = cv2.morphologyEx(bin_mask, cv2.MORPH_OPEN, kernel)
-        else:
-            binary = cv2.morphologyEx(bin_mask, cv2.MORPH_CLOSE, kernel)
-        thresh_val = f"Morphology ({op_name})"
+        res_img, _, extra_info = apply_watershed_segmentation(img, min_dist_ratio=dist_r, opening_ksize=k_sz)
+        thresh_val = f"Watershed ({extra_info['detected_regions']} regions)"
     else:
         return jsonify({"error": f"Unknown method {method}"}), 400
 
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-    b64_out = array_to_base64_png(binary)
+    b64_out = array_to_base64_png(res_img)
+    meta_out = extract_metadata(res_img)
+    meta_out.update({k: v for k, v in extra_info.items() if k not in meta_out})
 
-    return jsonify({"segmented_image": b64_out, "threshold_info": str(thresh_val), "latency_ms": latency_ms})
+    return jsonify({
+        "segmented_image": b64_out,
+        "threshold_info": str(thresh_val),
+        "metadata": meta_out,
+        "latency_ms": latency_ms,
+    })
 
 
 if __name__ == "__main__":
