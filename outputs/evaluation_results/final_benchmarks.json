@@ -1,0 +1,294 @@
+{
+  "quality_classifier": {
+    "train": 140,
+    "test": 60,
+    "baseline": {
+      "accuracy": 0.9167,
+      "balanced_accuracy": 0.9167,
+      "macro_f1": 0.9157,
+      "confusion_matrix": [
+        [
+          13,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          15,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          12,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          15
+        ]
+      ],
+      "report": {
+        "Clean": {
+          "precision": 0.9285714285714286,
+          "recall": 0.8666666666666667,
+          "f1-score": 0.896551724137931,
+          "support": 15.0
+        },
+        "Gaussian_Noise": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 15.0
+        },
+        "Optical_Blur": {
+          "precision": 0.9230769230769231,
+          "recall": 0.8,
+          "f1-score": 0.8571428571428571,
+          "support": 15.0
+        },
+        "Low_Contrast": {
+          "precision": 0.8333333333333334,
+          "recall": 1.0,
+          "f1-score": 0.9090909090909091,
+          "support": 15.0
+        },
+        "accuracy": 0.9166666666666666,
+        "macro avg": {
+          "precision": 0.9212454212454213,
+          "recall": 0.9166666666666667,
+          "f1-score": 0.9156963725929244,
+          "support": 60.0
+        },
+        "weighted avg": {
+          "precision": 0.9212454212454213,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9156963725929242,
+          "support": 60.0
+        }
+      }
+    },
+    "rf": {
+      "accuracy": 0.9833,
+      "balanced_accuracy": 0.9833,
+      "macro_f1": 0.9833,
+      "confusion_matrix": [
+        [
+          14,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          15,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          15
+        ]
+      ],
+      "report": {
+        "Clean": {
+          "precision": 1.0,
+          "recall": 0.9333333333333333,
+          "f1-score": 0.9655172413793104,
+          "support": 15.0
+        },
+        "Gaussian_Noise": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 15.0
+        },
+        "Optical_Blur": {
+          "precision": 0.9375,
+          "recall": 1.0,
+          "f1-score": 0.967741935483871,
+          "support": 15.0
+        },
+        "Low_Contrast": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 15.0
+        },
+        "accuracy": 0.9833333333333333,
+        "macro avg": {
+          "precision": 0.984375,
+          "recall": 0.9833333333333334,
+          "f1-score": 0.9833147942157954,
+          "support": 60.0
+        },
+        "weighted avg": {
+          "precision": 0.984375,
+          "recall": 0.9833333333333333,
+          "f1-score": 0.9833147942157954,
+          "support": 60.0
+        }
+      }
+    },
+    "top_features": [
+      {
+        "feature": "grad_laplacian_var",
+        "importance": 0.137
+      },
+      {
+        "feature": "glcm_correlation",
+        "importance": 0.1194
+      },
+      {
+        "feature": "glcm_homogeneity",
+        "importance": 0.1155
+      },
+      {
+        "feature": "stat_min",
+        "importance": 0.1033
+      },
+      {
+        "feature": "glcm_dissimilarity",
+        "importance": 0.1009
+      },
+      {
+        "feature": "glcm_contrast",
+        "importance": 0.0724
+      },
+      {
+        "feature": "stat_max",
+        "importance": 0.0603
+      },
+      {
+        "feature": "glcm_energy",
+        "importance": 0.0528
+      }
+    ]
+  },
+  "fracture_baseline": {
+    "train": 168,
+    "test": 72,
+    "metrics": {
+      "accuracy": 1.0,
+      "balanced_accuracy": 1.0,
+      "macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0
+        ],
+        [
+          0,
+          36
+        ]
+      ],
+      "report": {
+        "Normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 36.0
+        },
+        "Fracture": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 36.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 72.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 72.0
+        }
+      }
+    }
+  },
+  "pipeline_latency_224x224": [
+    {
+      "Stage": "Global Histogram Eq.",
+      "Week": "Week 02",
+      "Latency (ms)": 94.62,
+      "Output Shape": "(224, 224, 3)"
+    },
+    {
+      "Stage": "CLAHE (LAB L* Space)",
+      "Week": "Week 02",
+      "Latency (ms)": 0.79,
+      "Output Shape": "(224, 224, 3)"
+    },
+    {
+      "Stage": "Bilateral Denoising",
+      "Week": "Week 02",
+      "Latency (ms)": 3.39,
+      "Output Shape": "(224, 224, 3)"
+    },
+    {
+      "Stage": "Unsharp Masking",
+      "Week": "Week 02",
+      "Latency (ms)": 1.19,
+      "Output Shape": "(224, 224, 3)"
+    },
+    {
+      "Stage": "2D-FFT Gaussian LPF + IDFT",
+      "Week": "Week 03",
+      "Latency (ms)": 4.59,
+      "Output Shape": "(224, 224)"
+    },
+    {
+      "Stage": "2D Haar Wavelet (DWT)",
+      "Week": "Week 03",
+      "Latency (ms)": 0.48,
+      "Output Shape": "(224, 224)"
+    },
+    {
+      "Stage": "Otsu Thresholding",
+      "Week": "Week 04",
+      "Latency (ms)": 0.22,
+      "Output Shape": "(224, 224)"
+    },
+    {
+      "Stage": "Canny Edge Detection",
+      "Week": "Week 04",
+      "Latency (ms)": 0.54,
+      "Output Shape": "(224, 224)"
+    },
+    {
+      "Stage": "Morphological Opening",
+      "Week": "Week 04",
+      "Latency (ms)": 0.77,
+      "Output Shape": "(224, 224)"
+    },
+    {
+      "Stage": "Watershed Segmentation",
+      "Week": "Week 04",
+      "Latency (ms)": 1.81,
+      "Output Shape": "(224, 224, 3)"
+    },
+    {
+      "Stage": "GLCM + Moments + Hu Features",
+      "Week": "Week 05",
+      "Latency (ms)": 3.91,
+      "Output Shape": "dict"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /**
- * OrthoScan AI — Weeks 01–04 Interactive Frontend Logic.
+ * OrthoScan AI — Complete DIP Pipeline Frontend Logic (Weeks 01–07).
  * Course: DSC4019 Digital Image Processing | M.Tech Data Science
  * Dataset: Bone Fracture Dataset - Tibia and Fibula (2,127 X-Rays)
  * Student: Anish Inamadar
@@ -44,7 +44,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const spatialControls = document.getElementById("spatialControls");
   const freqControls = document.getElementById("freqControls");
   const segControls = document.getElementById("segControls");
-  const lockedControls = document.getElementById("lockedControls");
+  const featuresControls = document.getElementById("featuresControls");
+  const evalControls = document.getElementById("evalControls");
 
   const activeWeekView = document.getElementById("activeWeekView");
   const lockedWeeksView = document.getElementById("lockedWeeksView");
@@ -58,6 +59,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const waveletGallery = document.getElementById("waveletGallery");
   const waveletEnergyBadge = document.getElementById("waveletEnergyBadge");
   const waveletGrid = document.getElementById("waveletGrid");
+  const analyticsSummaryCard = document.getElementById("analyticsSummaryCard");
+  const analyticsBadge = document.getElementById("analyticsBadge");
+  const analyticsGrid = document.getElementById("analyticsGrid");
+  const evalBenchCard = document.getElementById("evalBenchCard");
+  const evalTotalBadge = document.getElementById("evalTotalBadge");
+  const evalTableBody = document.getElementById("evalTableBody");
   const metaTableBody = document.getElementById("metaTableBody");
 
   // Week 01 Preprocessing Form Controls
@@ -102,6 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
     freqGallery.classList.add("hidden");
     ringingGallery.classList.add("hidden");
     waveletGallery.classList.add("hidden");
+    if (analyticsSummaryCard) analyticsSummaryCard.classList.add("hidden");
+    if (evalBenchCard) evalBenchCard.classList.add("hidden");
   }
 
   // Histogram Canvas
@@ -292,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchmove", handleSliderMove);
 
   // ---------------------------------------------------------------------------
-  // 4. TAB SWITCHING (WEEKS 01-04)
+  // 4. TAB SWITCHING (COMPLETE SYSTEM W1-W7)
   // ---------------------------------------------------------------------------
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -307,7 +316,8 @@ document.addEventListener("DOMContentLoaded", () => {
       spatialControls.classList.add("hidden");
       freqControls.classList.add("hidden");
       if (segControls) segControls.classList.add("hidden");
-      lockedControls.classList.add("hidden");
+      if (featuresControls) featuresControls.classList.add("hidden");
+      if (evalControls) evalControls.classList.add("hidden");
 
       if (tabId === "tab-dataset") {
         datasetControls.classList.remove("hidden");
@@ -333,9 +343,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (segControls) segControls.classList.remove("hidden");
         activeWeekView.classList.remove("hidden");
         lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-locked") {
-        lockedControls.classList.remove("hidden");
-        activeWeekView.classList.add("hidden");
+      } else if (tabId === "tab-features") {
+        if (featuresControls) featuresControls.classList.remove("hidden");
+        activeWeekView.classList.remove("hidden");
+        lockedWeeksView.classList.add("hidden");
+      } else if (tabId === "tab-evaluation") {
+        if (evalControls) evalControls.classList.remove("hidden");
+        activeWeekView.classList.remove("hidden");
         lockedWeeksView.classList.remove("hidden");
       }
     });
@@ -735,6 +749,119 @@ document.addEventListener("DOMContentLoaded", () => {
         opBadge.textContent = data.threshold_info;
       } catch (err) {
         alert("Segmentation operation failed: " + err);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7D. WEEK 05 FEATURE EXTRACTION & INTELLIGENT ANALYTICS
+  // ---------------------------------------------------------------------------
+  const runFeaturesBtn = document.getElementById("runFeaturesBtn");
+  const runAnalyticsBtn = document.getElementById("runAnalyticsBtn");
+  const runEvalBtn = document.getElementById("runEvalBtn");
+
+  if (runFeaturesBtn) {
+    runFeaturesBtn.addEventListener("click", async () => {
+      if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+      hideExtraGalleries();
+      try {
+        const res = await fetch("/api/process/features", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: currentImageBase64 })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const mergedMeta = { ...currentMetadata, ...data.features, ...data.no_reference_metrics };
+        setImageState(currentImageBase64, currentImageBase64, mergedMeta, "Feature Vector Extracted", data.latency_ms);
+        opBadge.textContent = `${Object.keys(data.features).length} Features Extracted`;
+      } catch (err) {
+        alert("Feature extraction failed: " + err);
+      }
+    });
+  }
+
+  if (runAnalyticsBtn) {
+    runAnalyticsBtn.addEventListener("click", async () => {
+      if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+      hideExtraGalleries();
+      try {
+        const res = await fetch("/api/process/analytics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: currentImageBase64 })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        hudLatency.textContent = `${data.latency_ms} ms`;
+        opBadge.textContent = `AI Quality: ${data.quality_prediction.predicted_label}`;
+        analyticsBadge.textContent = `Score: ${data.quality_score.quality_score_100}/100`;
+
+        const qProbs = Object.entries(data.quality_prediction.probabilities_pct)
+          .map(([k, v]) => `${k}: ${v}%`).join("<br>");
+        const fProbs = Object.entries(data.fracture_prediction.probabilities_pct)
+          .map(([k, v]) => `${k}: ${v}%`).join("<br>");
+
+        analyticsGrid.innerHTML = `
+          <div class="channel-card" style="align-items:flex-start; text-align:left; padding:1rem;">
+            <strong style="color:#34d399;">Radiograph Quality Score: ${data.quality_score.quality_score_100} / 100</strong>
+            <span style="text-align:left; margin-top:6px;">
+              Contrast: ${data.quality_score.contrast_component}/100<br>
+              Sharpness: ${data.quality_score.sharpness_component}/100<br>
+              Entropy: ${data.quality_score.entropy_component}/100
+            </span>
+          </div>
+          <div class="channel-card" style="align-items:flex-start; text-align:left; padding:1rem;">
+            <strong style="color:#60a5fa;">Quality Condition: ${data.quality_prediction.predicted_label}</strong>
+            <span style="text-align:left; margin-top:6px;">${qProbs}<br><small>Test Acc: ${(data.quality_model_metrics.accuracy * 100).toFixed(2)}%</small></span>
+          </div>
+          <div class="channel-card" style="align-items:flex-start; text-align:left; padding:1rem;">
+            <strong style="color:#fbbf24;">Screening Baseline: ${data.fracture_prediction.predicted_label}</strong>
+            <span style="text-align:left; margin-top:6px;">${fProbs}<br><small>Note: Domain-shift caveat documented in final report.</small></span>
+          </div>
+        `;
+        analyticsSummaryCard.classList.remove("hidden");
+      } catch (err) {
+        alert("Intelligent analytics failed: " + err);
+      }
+    });
+  }
+
+  if (runEvalBtn) {
+    runEvalBtn.addEventListener("click", async () => {
+      if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
+      hideExtraGalleries();
+      try {
+        const res = await fetch("/api/process/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: currentImageBase64 })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        hudLatency.textContent = `${data.latency_ms} ms`;
+        opBadge.textContent = "Pipeline Profiled";
+
+        let rows = "";
+        let totalMs = 0;
+        for (const s of data.pipeline_stages) {
+          totalMs += s["Latency (ms)"];
+          rows += `
+            <tr>
+              <td><strong>${s["Stage"]}</strong></td>
+              <td>${s["Week"]}</td>
+              <td>${s["Latency (ms)"]} ms</td>
+              <td style="color: var(--text-muted);">${s["Output Shape"]}</td>
+            </tr>
+          `;
+        }
+        evalTableBody.innerHTML = rows;
+        evalTotalBadge.textContent = `11 Stages | Total: ${totalMs.toFixed(2)} ms`;
+        evalBenchCard.classList.remove("hidden");
+      } catch (err) {
+        alert("Pipeline evaluation failed: " + err);
       }
     });
   }

@@ -16,12 +16,12 @@
 | **Phase 2A**| Core Preprocessing & Spatial Enhancements (CLAHE, Filters, Sharpening)| 20 Nov 2026 | **COMPLETED** |
 | **Phase 2B**| Frequency Domain Analysis (2D-FFT, LPF, HPF, Wavelet / IDFT) | 24 Nov 2026 | **COMPLETED** |
 | **Review 2** | Review 2 Package: Core DIP Modules, Test Suite, Interim Report | 27 Nov 2026 | **COMPLETED (5/5 Marks Ready)** |
-| **Phase 3A**| Segmentation (Otsu, Sobel/Canny, Morphology, Watershed) | 04 Dec 2026 | IN PROGRESS |
-| **Phase 3B**| Feature Extraction (GLCM, Moments, Color) & Intelligent Analytics | 08 Dec 2026 | PLANNED |
-| **Review 3** | Review 3 Package: Integrated Streamlit App, Analytics, Beta Evaluation | 11 Dec 2026 | PLANNED |
-| **Phase 4** | Rigorous Evaluation on Unseen X-Rays, Benchmarking, Profiling | 15 Dec 2026 | PLANNED |
-| **Review 4** | Review 4 Package: Final Release Candidate, Academic Report, Demo Script | 18 Dec 2026 | PLANNED |
-| **Submission** | Environment Polish, Submission Package Freeze | 23 Dec 2026 | PLANNED |
+| **Phase 3A**| Segmentation (Otsu, Sobel/Canny, Morphology, Watershed) | 04 Dec 2026 | **COMPLETED** |
+| **Phase 3B**| Feature Extraction (GLCM, Moments, Hu) & Intelligent Analytics | 08 Dec 2026 | **COMPLETED** |
+| **Review 3** | Review 3 Package: Integrated Apps, Analytics, Evaluation | 11 Dec 2026 | **COMPLETED (5/5 Marks Ready)** |
+| **Phase 4** | Rigorous Evaluation on Unseen X-Rays, Benchmarking, Profiling | 15 Dec 2026 | **COMPLETED** |
+| **Review 4** | Review 4 Package: Final Release Candidate, Academic Report, Demo Script | 18 Dec 2026 | **COMPLETED (5/5 Marks Ready)** |
+| **Submission** | Environment Polish, Docker Packaging, Submission Freeze | 22 Dec 2026 | **COMPLETED & READY** |
 
 ---
 

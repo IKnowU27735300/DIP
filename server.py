@@ -46,6 +46,18 @@ from src.segmentation import (
     apply_morphology,
     apply_watershed_segmentation,
 )
+from src.feature_extraction import compile_feature_vector
+from src.evaluation import (
+    compute_full_reference_metrics,
+    compute_no_reference_metrics,
+    benchmark_pipeline_efficiency,
+)
+from src.intelligent_analytics import (
+    compute_quality_index,
+    predict_with_model_bundle,
+    load_or_train_quality_bundle,
+    load_or_train_fracture_bundle,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -460,6 +472,80 @@ def process_segmentation():
         "segmented_image": b64_out,
         "threshold_info": str(thresh_val),
         "metadata": meta_out,
+        "latency_ms": latency_ms,
+    })
+
+
+# ==============================================================================
+# WEEK 05-07 ENDPOINTS: FEATURES, INTELLIGENT ANALYTICS & EVALUATION
+# ==============================================================================
+@app.route("/api/process/features", methods=["POST"])
+def process_features():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    if max(img.shape[:2]) > 1024:
+        img = resize_image(img, (768, 768), preserve_aspect_ratio=True)
+
+    feats = compile_feature_vector(img)
+    nr = compute_no_reference_metrics(img)
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    return jsonify({
+        "features": feats,
+        "no_reference_metrics": nr,
+        "latency_ms": latency_ms,
+    })
+
+
+@app.route("/api/process/analytics", methods=["POST"])
+def process_analytics():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+
+    q_index = compute_quality_index(img)
+    q_bundle = load_or_train_quality_bundle()
+    q_pred = predict_with_model_bundle(q_bundle, img)
+
+    f_bundle = load_or_train_fracture_bundle()
+    f_pred = predict_with_model_bundle(f_bundle, img)
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    return jsonify({
+        "quality_score": q_index,
+        "quality_prediction": q_pred,
+        "quality_model_metrics": q_bundle["rf_metrics"],
+        "fracture_prediction": f_pred,
+        "fracture_model_metrics": f_bundle["metrics"],
+        "latency_ms": latency_ms,
+    })
+
+
+@app.route("/api/process/evaluate", methods=["POST"])
+def process_evaluate():
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    if max(img.shape[:2]) > 768:
+        img = resize_image(img, (512, 512), preserve_aspect_ratio=True)
+
+    nr = compute_no_reference_metrics(img)
+    stages = benchmark_pipeline_efficiency(img)
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    return jsonify({
+        "no_reference_metrics": nr,
+        "pipeline_stages": stages,
         "latency_ms": latency_ms,
     })
 
