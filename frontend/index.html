@@ -657,13 +657,29 @@
               <div class="img-after-wrapper" id="imgAfterWrapper">
                 <img id="imgAfter" src="" alt="Processed Radiograph">
               </div>
+              <span class="cmp-label left">After (Processed)</span>
+              <span class="cmp-label right">Before (Original)</span>
               <div class="slider-handle" id="sliderHandle">
                 <div class="handle-line"></div>
                 <div class="handle-circle">↔</div>
               </div>
             </div>
-            <p class="slider-hint">Drag slider left/right to compare original image with cleaned/enhanced output.</p>
+
+            <!-- SIDE-BY-SIDE VIEW CONTAINER -->
+            <div class="side-by-side-grid hidden" id="sideBySideView">
+              <div class="sbs-pane">
+                <img id="sbsBefore" src="" alt="Original Radiograph">
+                <span class="sbs-caption">Before (Original)</span>
+              </div>
+              <div class="sbs-pane">
+                <img id="sbsAfter" src="" alt="Processed Radiograph">
+                <span class="sbs-caption" style="color: #34d399;">After (Cleaned / Enhanced)</span>
+              </div>
+            </div>
+
+            <p class="slider-hint">Drag anywhere across the image to compare Before vs. After, or toggle Side-by-Side view.</p>
             <div class="action-row">
+              <button type="button" class="mini-btn" id="toggleCompareModeBtn">🪟 Switch to Side-by-Side</button>
               <button type="button" class="mini-btn accent" id="promoteOutputBtn">📌 Lock Output as Active Input</button>
               <button type="button" class="mini-btn" id="downloadOutputBtn">💾 Download Output PNG</button>
               <button type="button" class="mini-btn" id="resetOriginalBtn">↩️ Reset to Original</button>

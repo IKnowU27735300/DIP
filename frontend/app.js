@@ -28,6 +28,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const promoteOutputBtn = document.getElementById("promoteOutputBtn");
   const downloadOutputBtn = document.getElementById("downloadOutputBtn");
   const resetOriginalBtn = document.getElementById("resetOriginalBtn");
+  const toggleCompareModeBtn = document.getElementById("toggleCompareModeBtn");
+  const sideBySideView = document.getElementById("sideBySideView");
+  const sbsBefore = document.getElementById("sbsBefore");
+  const sbsAfter = document.getElementById("sbsAfter");
   const useChainedInput = document.getElementById("useChainedInput");
   const enhCards = document.querySelectorAll("#enhancementCardGrid .enh-card");
   const spStretch = document.getElementById("sp-params-stretch");
@@ -260,6 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     imgBefore.src = origB64;
     imgAfter.src = procB64;
+    if (sbsBefore) sbsBefore.src = origB64;
+    if (sbsAfter) sbsAfter.src = procB64;
     setSliderPosition(50);
 
     hudName.textContent = filename.length > 22 ? filename.substring(0, 20) + "..." : filename;
@@ -316,25 +322,46 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function setSliderPosition(percentage) {
     const clamped = Math.max(0, Math.min(100, percentage));
-    imgAfterWrapper.style.width = `${clamped}%`;
+    comparisonWrapper.style.setProperty("--split", `${clamped}%`);
     sliderHandle.style.left = `${clamped}%`;
+  }
+
+  function updateSliderFromEvent(e) {
+    const rect = comparisonWrapper.getBoundingClientRect();
+    const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : null);
+    if (clientX === null || rect.width <= 0) return;
+    const percentage = ((clientX - rect.left) / rect.width) * 100;
+    setSliderPosition(percentage);
   }
 
   function handleSliderMove(e) {
     if (!isDragging) return;
-    const rect = comparisonWrapper.getBoundingClientRect();
-    const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
-    const percentage = (x / rect.width) * 100;
-    setSliderPosition(percentage);
+    updateSliderFromEvent(e);
   }
 
-  sliderHandle.addEventListener("mousedown", () => isDragging = true);
+  comparisonWrapper.addEventListener("mousedown", (e) => {
+    isDragging = true;
+    updateSliderFromEvent(e);
+  });
   window.addEventListener("mouseup", () => isDragging = false);
   window.addEventListener("mousemove", handleSliderMove);
 
-  sliderHandle.addEventListener("touchstart", () => isDragging = true);
+  comparisonWrapper.addEventListener("touchstart", (e) => {
+    isDragging = true;
+    updateSliderFromEvent(e);
+  }, { passive: true });
   window.addEventListener("touchend", () => isDragging = false);
-  window.addEventListener("touchmove", handleSliderMove);
+  window.addEventListener("touchmove", handleSliderMove, { passive: true });
+
+  if (toggleCompareModeBtn && sideBySideView) {
+    let isSideBySide = false;
+    toggleCompareModeBtn.addEventListener("click", () => {
+      isSideBySide = !isSideBySide;
+      comparisonWrapper.classList.toggle("hidden", isSideBySide);
+      sideBySideView.classList.toggle("hidden", !isSideBySide);
+      toggleCompareModeBtn.textContent = isSideBySide ? "↔ Switch to Split Curtain" : "🪟 Switch to Side-by-Side";
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // 4. TAB SWITCHING (CLEANING, ENHANCEMENT & FULL DIP SUITE)
