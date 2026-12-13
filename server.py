@@ -22,6 +22,7 @@ from src.preprocessing import (
     resize_image,
     normalize_dynamic_range,
     decompose_channels,
+    clean_image_pipeline,
 )
 from src.enhancement import (
     adjust_brightness_contrast,
@@ -31,6 +32,9 @@ from src.enhancement import (
     apply_spatial_filter,
     apply_unsharp_mask,
     apply_laplacian_sharpening,
+    apply_negative,
+    apply_log_transform,
+    apply_contrast_stretching,
 )
 from src.frequency_analysis import (
     compute_2d_fft,
@@ -300,6 +304,15 @@ def process_spatial():
         alpha = float(params.get("alpha", 0.4))
         k = int(params.get("kernel_size", 3))
         res = apply_laplacian_sharpening(img, alpha=alpha, kernel_size=k)
+    elif op == "negative":
+        res = apply_negative(img)
+    elif op == "log":
+        c_val = params.get("c")
+        res = apply_log_transform(img, c=float(c_val) if c_val is not None else None)
+    elif op == "contrast_stretch":
+        p_low = float(params.get("low_percentile", 2.0))
+        p_high = float(params.get("high_percentile", 98.0))
+        res = apply_contrast_stretching(img, low_percentile=p_low, high_percentile=p_high)
     elif op == "colorspace":
         space = params.get("target_space", "GRAY").upper()
         res = convert_color_space(img, space)
@@ -312,7 +325,7 @@ def process_spatial():
     b64_out = array_to_base64_png(res)
     meta_out = extract_metadata(res)
 
-    # Compute objective spatial sharpness (Tenengrad) and Shannon entropy
+    # Compute objective spatial sharpness (Tenengrad), Shannon entropy, and FR quality metrics
     gray_in = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
     gray_out = cv2.cvtColor(res, cv2.COLOR_RGB2GRAY) if res.ndim == 3 else res
 
@@ -331,8 +344,69 @@ def process_spatial():
     meta_out["tenengrad_after"] = _tenengrad(gray_out)
     meta_out["entropy_before"] = _entropy(gray_in)
     meta_out["entropy_after"] = _entropy(gray_out)
+    if gray_in.shape == gray_out.shape:
+        fr_metrics = compute_full_reference_metrics(gray_in, gray_out)
+        meta_out["mse_to_input"] = round(float(fr_metrics["mse"]), 2)
+        meta_out["psnr_to_input_db"] = (
+            "Infinity" if fr_metrics["psnr_db"] == float("inf") else round(float(fr_metrics["psnr_db"]), 2)
+        )
+        meta_out["ssim_to_input"] = round(float(fr_metrics["ssim"]), 4)
 
     return jsonify({"processed_image": b64_out, "metadata": meta_out, "latency_ms": latency_ms})
+
+
+@app.route("/api/process/clean", methods=["POST"])
+def process_clean():
+    """Executes configurable Image Data Cleaning pipeline on uploaded or dataset image."""
+    data = request.json
+    if not data or "image" not in data:
+        return jsonify({"error": "Image payload missing"}), 400
+
+    t0 = time.perf_counter()
+    img = base64_to_array(data["image"])
+    params = data.get("params", {})
+
+    try:
+        cleaned, report = clean_image_pipeline(
+            img,
+            standardize_grayscale=bool(params.get("standardize_grayscale", False)),
+            trim_dark_borders=bool(params.get("trim_dark_borders", True)),
+            border_threshold=int(params.get("border_threshold", 8)),
+            clip_outliers=bool(params.get("clip_outliers", True)),
+            low_pct=float(params.get("low_pct", 1.0)),
+            high_pct=float(params.get("high_pct", 99.0)),
+            denoise_method=str(params.get("denoise_method", "bilateral")),
+            remove_speckles=bool(params.get("remove_speckles", True)),
+            normalize_range=bool(params.get("normalize_range", True)),
+        )
+        display_arr = cv2.cvtColor(cleaned, cv2.COLOR_GRAY2RGB) if cleaned.ndim == 2 else cleaned
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        b64_out = array_to_base64_png(display_arr)
+        meta_out = extract_metadata(display_arr)
+
+        gray_in = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+        gray_out = cv2.cvtColor(display_arr, cv2.COLOR_RGB2GRAY)
+        nr_in = compute_no_reference_metrics(gray_in)
+        nr_out = compute_no_reference_metrics(gray_out)
+        meta_out["tenengrad_before"] = round(float(nr_in["tenengrad"]), 2)
+        meta_out["tenengrad_after"] = round(float(nr_out["tenengrad"]), 2)
+        meta_out["entropy_before"] = round(float(nr_in["entropy"]), 3)
+        meta_out["entropy_after"] = round(float(nr_out["entropy"]), 3)
+        if gray_in.shape == gray_out.shape:
+            fr_metrics = compute_full_reference_metrics(gray_in, gray_out)
+            meta_out["psnr_to_input_db"] = (
+                "Infinity" if fr_metrics["psnr_db"] == float("inf") else round(float(fr_metrics["psnr_db"]), 2)
+            )
+            meta_out["ssim_to_input"] = round(float(fr_metrics["ssim"]), 4)
+
+        return jsonify({
+            "cleaned_image": b64_out,
+            "cleaning_report": report,
+            "metadata": meta_out,
+            "latency_ms": latency_ms,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/api/process/frequency", methods=["POST"])

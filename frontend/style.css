@@ -675,3 +675,154 @@ input[type="range"] {
 .hidden {
   display: none !important;
 }
+
+/* ENHANCEMENT TYPE CARDS GRID */
+.enhancement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.enh-card {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.enh-card:hover {
+  border-color: var(--primary);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.enh-card.active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.4);
+}
+
+.enh-card-title {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.enh-card-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* DATA CLEANING CHECKLIST */
+.cleaning-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.check-item input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: #10b981;
+}
+
+.check-item small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* ACTION BAR ABOVE/BELOW VIEWPORT */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.mini-btn {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  padding: 0.42rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mini-btn:hover {
+  border-color: var(--primary);
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.mini-btn.accent {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.mini-btn.accent:hover {
+  background: rgba(16, 185, 129, 0.22);
+}
+
+/* CLEANING AUDIT REPORT GRID */
+.audit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.audit-kpi {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.8rem;
+}
+
+.audit-kpi-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.audit-kpi-val {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #34d399;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+}
+
+.audit-stages-list {
+  margin: 0.85rem 0 0 1.2rem;
+  font-size: 0.82rem;
+  color: var(--text-main);
+  line-height: 1.55;
+}

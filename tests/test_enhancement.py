@@ -13,6 +13,9 @@ from src.enhancement import (
     apply_spatial_filter,
     apply_unsharp_mask,
     apply_laplacian_sharpening,
+    apply_negative,
+    apply_log_transform,
+    apply_contrast_stretching,
 )
 
 
@@ -103,3 +106,25 @@ def test_laplacian_sharpening(low_contrast_image, sample_color_image):
     sharp_c = apply_laplacian_sharpening(sample_color_image, alpha=0.4, kernel_size=3)
     assert sharp_c.shape == sample_color_image.shape
     assert sharp_c.dtype == np.uint8
+
+
+def test_negative_log_and_contrast_stretching(low_contrast_image, sample_color_image):
+    """Verifies Image Negative, Log Transform, and Percentile Contrast Stretching."""
+    neg = apply_negative(low_contrast_image)
+    assert np.array_equal(neg, 255 - low_contrast_image)
+
+    log_g = apply_log_transform(low_contrast_image)
+    assert log_g.shape == low_contrast_image.shape
+    assert log_g.dtype == np.uint8
+
+    log_c = apply_log_transform(sample_color_image)
+    assert log_c.shape == sample_color_image.shape
+
+    str_g = apply_contrast_stretching(low_contrast_image, low_percentile=2.0, high_percentile=98.0)
+    assert str_g.min() == 0
+    assert str_g.max() == 255
+    assert np.std(str_g) > np.std(low_contrast_image)
+
+    str_c = apply_contrast_stretching(sample_color_image, low_percentile=5.0, high_percentile=95.0)
+    assert str_c.shape == sample_color_image.shape
+    assert str_c.dtype == np.uint8

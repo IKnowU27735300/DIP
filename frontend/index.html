@@ -33,8 +33,8 @@
         <span class="meta-val" style="color: #60a5fa;">Tibia & Fibula X-Rays</span>
       </div>
       <div class="meta-item">
-        <span class="meta-label">Project Status</span>
-        <span class="meta-val" style="color: #34d399;">100% Complete (W1–W7)</span>
+        <span class="meta-label">Processing Engine</span>
+        <span class="meta-val" id="engineModeBadge" style="color: #34d399;">Connecting...</span>
       </div>
     </div>
   </header>
@@ -45,16 +45,16 @@
     <aside class="sidebar">
       <!-- NAVIGATION TABS -->
       <div class="nav-section">
-        <label class="section-title">COMPLETE DIP SYSTEM (WEEKS 01 – 07)</label>
+        <label class="section-title">IMAGE CLEANING, ENHANCEMENT & DIP SUITE</label>
         <div class="tab-btn-group">
-          <button class="tab-btn active" data-tab="tab-dataset">📁 1. Bone X-Ray Dataset Explorer</button>
-          <button class="tab-btn" data-tab="tab-ingestion">📥 2. Ingestion & Validation (W1)</button>
-          <button class="tab-btn" data-tab="tab-preprocessing">🎨 3. Color Space & Preprocessing (W1)</button>
-          <button class="tab-btn" data-tab="tab-spatial">✨ 4. Spatial Enhancement & Filters (W2)</button>
+          <button class="tab-btn active" data-tab="tab-cleaning">🧹 1. Image Data Cleaning Process</button>
+          <button class="tab-btn" data-tab="tab-spatial">✨ 2. Image Enhancement Types</button>
+          <button class="tab-btn" data-tab="tab-dataset">📁 3. Bone X-Ray Dataset Explorer</button>
+          <button class="tab-btn" data-tab="tab-preprocessing">🎨 4. Color Space & Resize (W1)</button>
           <button class="tab-btn" data-tab="tab-frequency">🌐 5. Frequency & Wavelets Lab (W3)</button>
           <button class="tab-btn" data-tab="tab-segmentation">✂️ 6. Segmentation & Morphology (W4)</button>
           <button class="tab-btn" data-tab="tab-features">🧠 7. Features & Analytics (W5)</button>
-          <button class="tab-btn" data-tab="tab-evaluation">📏 8. Evaluation & Final Status (W6–W7)</button>
+          <button class="tab-btn" data-tab="tab-evaluation">📏 8. Evaluation & Status (W6–W7)</button>
         </div>
       </div>
 
@@ -89,18 +89,78 @@
         </div>
       </div>
 
-      <!-- MODULE CONTROLS (WEEKS 01-02) -->
+      <!-- MODULE CONTROLS -->
       <div class="control-box">
-        <!-- 1. DATASET EXPLORER CONTROLS -->
-        <div id="datasetControls" class="module-controls">
-          <label class="section-title">WEEK 01: DATASET INSPECTION</label>
+        <!-- 1. IMAGE DATA CLEANING CONTROLS (DEFAULT HERO) -->
+        <div id="cleaningControls" class="module-controls">
+          <label class="section-title">IMAGE DATA CLEANING PIPELINE</label>
+          <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.7rem;">
+            Clean raw uploaded or dataset images before enhancement/analysis: remove scanner borders, sensor outliers, impulse speckles, and noise.
+          </p>
+
+          <div class="cleaning-checklist">
+            <label class="check-item">
+              <input type="checkbox" id="cleanTrimBorders" checked>
+              <div>
+                <strong>Trim Dark Scanner Borders</strong>
+                <small>Auto-crop empty black frame margins</small>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cleanClipOutliers" checked>
+              <div>
+                <strong>Clip Intensity Outliers [P1–P99]</strong>
+                <small>Suppress dead/hot pixel intensity spikes</small>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cleanRemoveSpeckles" checked>
+              <div>
+                <strong>Salt-and-Pepper Despeckling</strong>
+                <small>Targeted 3x3 impulse spike repair</small>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cleanGrayscale">
+              <div>
+                <strong>Standardize to Grayscale</strong>
+                <small>Convert RGB scans to single-channel Y</small>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cleanNormalize" checked>
+              <div>
+                <strong>Dynamic Range Normalization</strong>
+                <small>Rescale pixel range cleanly to [0, 255]</small>
+              </div>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="cleanDenoiseSelect">Noise Reduction Filter:</label>
+            <select id="cleanDenoiseSelect">
+              <option value="bilateral" selected>Bilateral (Edge-Preserving Denoise)</option>
+              <option value="median">Median Filter (Best for Salt & Pepper)</option>
+              <option value="gaussian">Gaussian Smoothing (Quantum Mottle)</option>
+              <option value="nlm">Non-Local Means (Patch Denoising)</option>
+              <option value="none">None (Skip Spatial Smoothing)</option>
+            </select>
+          </div>
+
+          <button class="action-btn primary" id="runCleaningBtn">🧹 Run Data Cleaning Process</button>
+          <button class="action-btn secondary" id="chainCleanToEnhanceBtn" style="margin-top: 0.45rem;">➡️ Clean &amp; Continue to Enhancement</button>
+        </div>
+
+        <!-- 3. DATASET EXPLORER CONTROLS -->
+        <div id="datasetControls" class="module-controls hidden">
+          <label class="section-title">DATASET INSPECTION (2,127 X-RAYS)</label>
           <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.8rem;">
-            Explore the Bone Fracture Dataset (Tibia & Fibula): 2,000 fracture X-rays and 127 normal high-res radiographs.
+            Explore the Bone Fracture Dataset (Tibia &amp; Fibula): 2,000 fracture X-rays and 127 normal high-res radiographs.
           </p>
           <button class="action-btn secondary" id="refreshInventoryBtn">🔄 Re-scan Dataset Inventory</button>
         </div>
 
-        <!-- 2. INGESTION & VALIDATION CONTROLS -->
+        <!-- INGESTION CONTROLS (COMPAT) -->
         <div id="ingestionControls" class="module-controls hidden">
           <label class="section-title">WEEK 01: INGESTION CONTROLS</label>
           <div class="form-group">
@@ -204,21 +264,92 @@
           <button class="action-btn primary" id="applyPrepBtn">⚡ Apply Week 01 Operation</button>
         </div>
 
-        <!-- 4. WEEK 02: SPATIAL ENHANCEMENT & DENOISING CONTROLS -->
+        <!-- 2. IMAGE ENHANCEMENT TYPES STUDIO -->
         <div id="spatialControls" class="module-controls hidden">
-          <label class="section-title">WEEK 02: SPATIAL ENHANCEMENT LAB</label>
+          <label class="section-title">CHOOSE IMAGE ENHANCEMENT TYPE</label>
+
+          <div class="enhancement-grid" id="enhancementCardGrid">
+            <button type="button" class="enh-card active" data-op="clahe">
+              <span class="enh-card-title">CLAHE</span>
+              <span class="enh-card-sub">Local Adaptive Contrast</span>
+            </button>
+            <button type="button" class="enh-card" data-op="he">
+              <span class="enh-card-title">Histogram Eq.</span>
+              <span class="enh-card-sub">Global CDF Stretch</span>
+            </button>
+            <button type="button" class="enh-card" data-op="contrast_stretch">
+              <span class="enh-card-title">Contrast Stretch</span>
+              <span class="enh-card-sub">Percentile [Pₗ, Pₕ]</span>
+            </button>
+            <button type="button" class="enh-card" data-op="gamma">
+              <span class="enh-card-title">Power-Law Gamma</span>
+              <span class="enh-card-sub">s = c · r^γ</span>
+            </button>
+            <button type="button" class="enh-card" data-op="log">
+              <span class="enh-card-title">Log Transform</span>
+              <span class="enh-card-sub">s = c · log(1 + r)</span>
+            </button>
+            <button type="button" class="enh-card" data-op="negative">
+              <span class="enh-card-title">Image Negative</span>
+              <span class="enh-card-sub">s = 255 − r</span>
+            </button>
+            <button type="button" class="enh-card" data-op="contrast_brightness">
+              <span class="enh-card-title">Brightness / Contrast</span>
+              <span class="enh-card-sub">α · f(x,y) + β</span>
+            </button>
+            <button type="button" class="enh-card" data-op="filter">
+              <span class="enh-card-title">Spatial Denoising</span>
+              <span class="enh-card-sub">Bilateral / Median / Gauss</span>
+            </button>
+            <button type="button" class="enh-card" data-op="unsharp">
+              <span class="enh-card-title">Unsharp / High-Boost</span>
+              <span class="enh-card-sub">Edge Detail Boost</span>
+            </button>
+            <button type="button" class="enh-card" data-op="laplacian">
+              <span class="enh-card-title">Laplacian Sharpen</span>
+              <span class="enh-card-sub">2nd-Order Derivative</span>
+            </button>
+          </div>
 
           <div class="form-group">
-            <label for="spatialOp">Select Week 02 Operation:</label>
+            <label for="spatialOp">Active Enhancement Operation:</label>
             <select id="spatialOp">
               <option value="clahe">CLAHE (Contrast Limited Adaptive HE)</option>
               <option value="he">Global Histogram Equalization (HE)</option>
+              <option value="contrast_stretch">Contrast Stretching (Percentile Min-Max)</option>
               <option value="gamma">Power-Law Gamma Correction (LUT)</option>
-              <option value="contrast_brightness">Linear Brightness & Contrast (α, β)</option>
+              <option value="log">Logarithmic Intensity Transform</option>
+              <option value="negative">Image Negative (Invert Intensity)</option>
+              <option value="contrast_brightness">Linear Brightness &amp; Contrast (α, β)</option>
               <option value="filter">Spatial Denoising Filter (Bilateral / NLM / Gaussian / Median)</option>
               <option value="unsharp">High-Boost Unsharp Masking</option>
               <option value="laplacian">Laplacian 2nd-Order Sharpening</option>
             </select>
+          </div>
+
+          <!-- CONTRAST STRETCHING PARAMS -->
+          <div class="param-subgroup hidden" id="sp-params-stretch">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Low Percentile Clip (Pₗ)</span>
+                <span id="stretchLowVal">2%</span>
+              </div>
+              <input type="range" id="stretchLow" min="0" max="15" step="1" value="2">
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>High Percentile Clip (Pₕ)</span>
+                <span id="stretchHighVal">98%</span>
+              </div>
+              <input type="range" id="stretchHigh" min="85" max="100" step="1" value="98">
+            </div>
+          </div>
+
+          <!-- LOG / NEGATIVE INFO -->
+          <div class="param-subgroup hidden" id="sp-params-pointinfo">
+            <p id="pointInfoNote" style="font-size: 0.76rem; color: #60a5fa; line-height: 1.4;">
+              Auto-scales dynamic range using s = c · log(1 + r) to reveal faint dark trabecular bone structure.
+            </p>
           </div>
 
           <!-- CLAHE PARAMS -->
@@ -325,7 +456,13 @@
             </div>
           </div>
 
-          <button class="action-btn primary" id="applySpatialBtn">⚡ Apply Week 02 Spatial Filter</button>
+          <div class="form-group" style="margin-top: 0.6rem;">
+            <label style="font-size: 0.78rem; color: var(--text-muted);">
+              <input type="checkbox" id="useChainedInput"> Stack onto current output (e.g. Clean → Enhance)
+            </label>
+          </div>
+
+          <button class="action-btn primary" id="applySpatialBtn">⚡ Apply Selected Enhancement</button>
         </div>
 
         <!-- 5. WEEK 03: FREQUENCY DOMAIN & WAVELETS CONTROLS -->
@@ -525,7 +662,12 @@
                 <div class="handle-circle">↔</div>
               </div>
             </div>
-            <p class="slider-hint">Drag slider left/right to compare original Tibia & Fibula radiograph with enhanced/transformed output.</p>
+            <p class="slider-hint">Drag slider left/right to compare original image with cleaned/enhanced output.</p>
+            <div class="action-row">
+              <button type="button" class="mini-btn accent" id="promoteOutputBtn">📌 Lock Output as Active Input</button>
+              <button type="button" class="mini-btn" id="downloadOutputBtn">💾 Download Output PNG</button>
+              <button type="button" class="mini-btn" id="resetOriginalBtn">↩️ Reset to Original</button>
+            </div>
           </div>
 
           <!-- INTENSITY HISTOGRAM CANVAS -->
@@ -541,6 +683,16 @@
               <span class="legend-dot" style="background:#4a90e2"></span> Intensity Distribution [0 - 255]
             </div>
           </div>
+        </section>
+
+        <!-- CLEANING AUDIT REPORT PANEL -->
+        <section class="viewport-card full-width hidden" id="cleaningAuditCard" style="margin-top: 1.5rem;">
+          <div class="viewport-header">
+            <h3>Image Data Cleaning Audit Report</h3>
+            <span class="badge" id="cleaningStageBadge">0 Stages</span>
+          </div>
+          <div class="audit-grid" id="cleaningAuditGrid"></div>
+          <ul class="audit-stages-list" id="cleaningStagesList"></ul>
         </section>
 
         <!-- CHANNEL DECOMPOSITION SECTION (WEEK 01 COLOR SPACES) -->

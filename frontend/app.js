@@ -9,9 +9,30 @@ document.addEventListener("DOMContentLoaded", () => {
   // Global Application State
   let allInventoryFiles = [];
   let activeClass = "fracture";
+  let originalRawBase64 = null;
+  let originalRawMeta = null;
+  let originalFilename = "Radiograph";
   let currentImageBase64 = null;
   let currentProcessedBase64 = null;
   let currentMetadata = null;
+  let backendOnline = true;
+
+  const engineModeBadge = document.getElementById("engineModeBadge");
+  const cleaningControls = document.getElementById("cleaningControls");
+  const cleaningAuditCard = document.getElementById("cleaningAuditCard");
+  const cleaningStageBadge = document.getElementById("cleaningStageBadge");
+  const cleaningAuditGrid = document.getElementById("cleaningAuditGrid");
+  const cleaningStagesList = document.getElementById("cleaningStagesList");
+  const runCleaningBtn = document.getElementById("runCleaningBtn");
+  const chainCleanToEnhanceBtn = document.getElementById("chainCleanToEnhanceBtn");
+  const promoteOutputBtn = document.getElementById("promoteOutputBtn");
+  const downloadOutputBtn = document.getElementById("downloadOutputBtn");
+  const resetOriginalBtn = document.getElementById("resetOriginalBtn");
+  const useChainedInput = document.getElementById("useChainedInput");
+  const enhCards = document.querySelectorAll("#enhancementCardGrid .enh-card");
+  const spStretch = document.getElementById("sp-params-stretch");
+  const spPointInfo = document.getElementById("sp-params-pointinfo");
+  const pointInfoNote = document.getElementById("pointInfoNote");
 
   // DOM Elements - Selectors & Ingestion
   const dropArea = document.getElementById("dropArea");
@@ -109,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     freqGallery.classList.add("hidden");
     ringingGallery.classList.add("hidden");
     waveletGallery.classList.add("hidden");
+    if (cleaningAuditCard) cleaningAuditCard.classList.add("hidden");
     if (analyticsSummaryCard) analyticsSummaryCard.classList.add("hidden");
     if (evalBenchCard) evalBenchCard.classList.add("hidden");
   }
@@ -118,12 +140,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const ctx = histCanvas.getContext("2d");
 
   // ---------------------------------------------------------------------------
-  // 1. INITIALIZATION & DATASET INVENTORY LOAD
+  // 1. INITIALIZATION & DATASET INVENTORY LOAD (AUTO-FALLBACK TO BROWSER ENGINE)
   // ---------------------------------------------------------------------------
   async function loadDatasetInventory() {
     try {
       const res = await fetch("/api/dataset/inventory");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      backendOnline = true;
+      if (engineModeBadge) {
+        engineModeBadge.textContent = "Python OpenCV API";
+        engineModeBadge.style.color = "#34d399";
+      }
       allInventoryFiles = data.files || [];
 
       if (data.classes) {
@@ -137,8 +165,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
       renderClassSpecimens(activeClass, true);
     } catch (err) {
-      console.error("Failed to load inventory:", err);
-      specimenList.innerHTML = `<span class="picker-label">Error loading dataset</span>`;
+      backendOnline = false;
+      if (engineModeBadge) {
+        engineModeBadge.textContent = "Browser Canvas Engine";
+        engineModeBadge.style.color = "#60a5fa";
+      }
+      specimenList.innerHTML = `<span class="picker-label">Static Edge Mode — Upload any image or try Demo X-Ray</span>`;
+      loadStaticDemoXray();
     }
   }
 
@@ -202,6 +235,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(`/api/dataset/image/${relativePath}`);
       const data = await res.json();
       if (data.error) throw new Error(data.error);
+      originalRawBase64 = data.image;
+      originalRawMeta = data.metadata;
+      originalFilename = relativePath;
       setImageState(data.image, data.image, data.metadata, relativePath);
       opBadge.textContent = `Original (${relativePath})`;
       hideExtraGalleries();
@@ -301,57 +337,49 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchmove", handleSliderMove);
 
   // ---------------------------------------------------------------------------
-  // 4. TAB SWITCHING (COMPLETE SYSTEM W1-W7)
+  // 4. TAB SWITCHING (CLEANING, ENHANCEMENT & FULL DIP SUITE)
   // ---------------------------------------------------------------------------
+  function activateTab(tabId) {
+    tabBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-tab") === tabId));
+
+    if (cleaningControls) cleaningControls.classList.add("hidden");
+    datasetControls.classList.add("hidden");
+    ingestionControls.classList.add("hidden");
+    prepControls.classList.add("hidden");
+    spatialControls.classList.add("hidden");
+    freqControls.classList.add("hidden");
+    if (segControls) segControls.classList.add("hidden");
+    if (featuresControls) featuresControls.classList.add("hidden");
+    if (evalControls) evalControls.classList.add("hidden");
+
+    activeWeekView.classList.remove("hidden");
+    lockedWeeksView.classList.add("hidden");
+
+    if (tabId === "tab-cleaning" && cleaningControls) {
+      cleaningControls.classList.remove("hidden");
+    } else if (tabId === "tab-dataset") {
+      datasetControls.classList.remove("hidden");
+    } else if (tabId === "tab-ingestion") {
+      ingestionControls.classList.remove("hidden");
+    } else if (tabId === "tab-preprocessing") {
+      prepControls.classList.remove("hidden");
+    } else if (tabId === "tab-spatial") {
+      spatialControls.classList.remove("hidden");
+    } else if (tabId === "tab-frequency") {
+      freqControls.classList.remove("hidden");
+    } else if (tabId === "tab-segmentation" && segControls) {
+      segControls.classList.remove("hidden");
+    } else if (tabId === "tab-features" && featuresControls) {
+      featuresControls.classList.remove("hidden");
+    } else if (tabId === "tab-evaluation" && evalControls) {
+      evalControls.classList.remove("hidden");
+      lockedWeeksView.classList.remove("hidden");
+    }
+  }
+
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
-      tabBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-
-      const tabId = btn.getAttribute("data-tab");
-
-      datasetControls.classList.add("hidden");
-      ingestionControls.classList.add("hidden");
-      prepControls.classList.add("hidden");
-      spatialControls.classList.add("hidden");
-      freqControls.classList.add("hidden");
-      if (segControls) segControls.classList.add("hidden");
-      if (featuresControls) featuresControls.classList.add("hidden");
-      if (evalControls) evalControls.classList.add("hidden");
-
-      if (tabId === "tab-dataset") {
-        datasetControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-ingestion") {
-        ingestionControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-preprocessing") {
-        prepControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-spatial") {
-        spatialControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-frequency") {
-        freqControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-segmentation") {
-        if (segControls) segControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-features") {
-        if (featuresControls) featuresControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.add("hidden");
-      } else if (tabId === "tab-evaluation") {
-        if (evalControls) evalControls.classList.remove("hidden");
-        activeWeekView.classList.remove("hidden");
-        lockedWeeksView.classList.remove("hidden");
-      }
+      activateTab(btn.getAttribute("data-tab"));
     });
   });
 
@@ -380,16 +408,35 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("File exceeds 50MB size limit.");
       return;
     }
+    if (!backendOnline) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const b64 = ev.target.result;
+        const meta = await computeBrowserImageMetadata(b64, file.name);
+        originalRawBase64 = b64;
+        originalRawMeta = meta;
+        originalFilename = file.name;
+        document.querySelectorAll("#specimenList .specimen-chip").forEach(c => c.classList.remove("active"));
+        setImageState(b64, b64, meta, file.name);
+        opBadge.textContent = "Ingested (Browser Edge)";
+        hideExtraGalleries();
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
     const formData = new FormData();
     formData.append("file", file);
     try {
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
+      originalRawBase64 = data.image;
+      originalRawMeta = data.metadata;
+      originalFilename = data.filename;
       document.querySelectorAll("#specimenList .specimen-chip").forEach(c => c.classList.remove("active"));
       setImageState(data.image, data.image, data.metadata, data.filename);
       opBadge.textContent = "Ingested & Validated";
-      channelDecompSection.classList.add("hidden");
+      hideExtraGalleries();
     } catch (err) {
       alert("Validation/Upload failed: " + err);
     }
@@ -420,6 +467,8 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSliderSync("unsharpThresh", "unsharpThreshVal");
   setupSliderSync("lapAlpha", "lapAlphaVal");
   setupSliderSync("cutoffInput", "cutoffVal", "{val} px");
+  setupSliderSync("stretchLow", "stretchLowVal", "{val}%");
+  setupSliderSync("stretchHigh", "stretchHighVal", "{val}%");
 
   const claheGridSlider = document.getElementById("claheGrid");
   const claheGridLabel = document.getElementById("claheGridVal");
@@ -527,21 +576,137 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // 7. WEEK 02 SPATIAL ENHANCEMENT & FILTERING CONTROLS
+  // 7. ENHANCEMENT TYPES & DATA CLEANING CONTROLLERS + BROWSER CANVAS ENGINE
   // ---------------------------------------------------------------------------
-  spatialOp.addEventListener("change", () => {
-    const val = spatialOp.value;
+  function syncSpatialSubpanels(val) {
+    enhCards.forEach(c => c.classList.toggle("active", c.getAttribute("data-op") === val));
     spClahe.classList.toggle("hidden", val !== "clahe");
+    if (spStretch) spStretch.classList.toggle("hidden", val !== "contrast_stretch");
     spGamma.classList.toggle("hidden", val !== "gamma");
     spCb.classList.toggle("hidden", val !== "contrast_brightness");
     spFilter.classList.toggle("hidden", val !== "filter");
     spUnsharp.classList.toggle("hidden", val !== "unsharp");
     spLaplacian.classList.toggle("hidden", val !== "laplacian");
+    if (spPointInfo) {
+      const showInfo = val === "log" || val === "negative" || val === "he";
+      spPointInfo.classList.toggle("hidden", !showInfo);
+      if (pointInfoNote) {
+        if (val === "log") pointInfoNote.textContent = "Logarithmic transform s = c · log(1 + r) expands dark soft-tissue and trabecular intensities.";
+        else if (val === "negative") pointInfoNote.textContent = "Photographic negative s = 255 − r inverts cortical brightness so dark hairline cracks pop visually.";
+        else if (val === "he") pointInfoNote.textContent = "Global Histogram Equalization redistributes pixel intensities uniformly across [0, 255].";
+      }
+    }
+  }
+
+  enhCards.forEach(card => {
+    card.addEventListener("click", () => {
+      const op = card.getAttribute("data-op");
+      spatialOp.value = op;
+      syncSpatialSubpanels(op);
+    });
   });
+
+  spatialOp.addEventListener("change", () => {
+    syncSpatialSubpanels(spatialOp.value);
+  });
+
+  function renderCleaningAudit(report) {
+    if (!cleaningAuditCard || !report) return;
+    cleaningStageBadge.textContent = `${report.stage_count || report.stages_applied.length} Stages Applied`;
+    cleaningAuditGrid.innerHTML = `
+      <div class="audit-kpi"><span class="audit-kpi-label">Dimensions (Before → After)</span><span class="audit-kpi-val">${report.original_shape} → ${report.cleaned_shape}</span></div>
+      <div class="audit-kpi"><span class="audit-kpi-label">Borders Trimmed</span><span class="audit-kpi-val">${report.borders_cropped_px} px</span></div>
+      <div class="audit-kpi"><span class="audit-kpi-label">Outliers Clipped</span><span class="audit-kpi-val">${report.outlier_values_clipped}</span></div>
+      <div class="audit-kpi"><span class="audit-kpi-label">Speckles Repaired</span><span class="audit-kpi-val">${report.speckles_repaired}</span></div>
+      <div class="audit-kpi"><span class="audit-kpi-label">Dynamic Range</span><span class="audit-kpi-val">${report.dynamic_range_before} → ${report.dynamic_range_after}</span></div>
+    `;
+    cleaningStagesList.innerHTML = (report.stages_applied || []).map(st => `<li>${st}</li>`).join("");
+    cleaningAuditCard.classList.remove("hidden");
+  }
+
+  async function executeDataCleaning(switchToEnhanceAfter = false) {
+    if (!currentImageBase64) return alert("Please select or upload an image first.");
+    hideExtraGalleries();
+
+    const params = {
+      trim_dark_borders: document.getElementById("cleanTrimBorders")?.checked ?? true,
+      clip_outliers: document.getElementById("cleanClipOutliers")?.checked ?? true,
+      remove_speckles: document.getElementById("cleanRemoveSpeckles")?.checked ?? true,
+      standardize_grayscale: document.getElementById("cleanGrayscale")?.checked ?? false,
+      normalize_range: document.getElementById("cleanNormalize")?.checked ?? true,
+      denoise_method: document.getElementById("cleanDenoiseSelect")?.value ?? "bilateral"
+    };
+
+    try {
+      let data;
+      if (backendOnline) {
+        const res = await fetch("/api/process/clean", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: currentImageBase64, params })
+        });
+        data = await res.json();
+        if (data.error) throw new Error(data.error);
+      } else {
+        data = await runCanvasDataCleaning(currentImageBase64, params);
+      }
+
+      setImageState(currentImageBase64, data.cleaned_image, data.metadata, `Cleaned (${params.denoise_method})`, data.latency_ms);
+      opBadge.textContent = `Cleaned (${data.cleaning_report.stage_count} stages)`;
+      renderCleaningAudit(data.cleaning_report);
+
+      if (switchToEnhanceAfter) {
+        currentImageBase64 = data.cleaned_image;
+        if (useChainedInput) useChainedInput.checked = true;
+        activateTab("tab-spatial");
+      }
+    } catch (err) {
+      alert("Data cleaning process failed: " + err);
+    }
+  }
+
+  if (runCleaningBtn) runCleaningBtn.addEventListener("click", () => executeDataCleaning(false));
+  if (chainCleanToEnhanceBtn) chainCleanToEnhanceBtn.addEventListener("click", () => executeDataCleaning(true));
+
+  if (promoteOutputBtn) {
+    promoteOutputBtn.addEventListener("click", () => {
+      if (!currentProcessedBase64) return;
+      currentImageBase64 = currentProcessedBase64;
+      imgBefore.src = currentProcessedBase64;
+      setSliderPosition(50);
+      opBadge.textContent = "Locked Output as Input";
+    });
+  }
+
+  if (downloadOutputBtn) {
+    downloadOutputBtn.addEventListener("click", () => {
+      if (!currentProcessedBase64) return alert("No processed image to download yet.");
+      const a = document.createElement("a");
+      a.href = currentProcessedBase64;
+      a.download = `orthoscan_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+  }
+
+  if (resetOriginalBtn) {
+    resetOriginalBtn.addEventListener("click", () => {
+      if (!originalRawBase64) return;
+      if (useChainedInput) useChainedInput.checked = false;
+      setImageState(originalRawBase64, originalRawBase64, originalRawMeta, originalFilename, 0.0);
+      opBadge.textContent = `Original (${originalFilename})`;
+      hideExtraGalleries();
+    });
+  }
 
   applySpatialBtn.addEventListener("click", async () => {
     if (!currentImageBase64) return alert("Please select or upload an X-ray image first.");
     hideExtraGalleries();
+
+    const sourceB64 = (useChainedInput && useChainedInput.checked && currentProcessedBase64)
+      ? currentProcessedBase64
+      : currentImageBase64;
 
     const op = spatialOp.value;
     const params = {};
@@ -549,6 +714,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (op === "clahe") {
       params.clip_limit = parseFloat(document.getElementById("claheClip").value);
       params.grid_size = parseInt(document.getElementById("claheGrid").value);
+    } else if (op === "contrast_stretch") {
+      params.low_percentile = parseFloat(document.getElementById("stretchLow").value);
+      params.high_percentile = parseFloat(document.getElementById("stretchHigh").value);
     } else if (op === "gamma") {
       params.gamma = parseFloat(document.getElementById("gammaInput").value);
     } else if (op === "contrast_brightness") {
@@ -572,28 +740,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-      const res = await fetch("/api/process/spatial", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: currentImageBase64, operation: op, params })
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      let data;
+      if (backendOnline) {
+        const res = await fetch("/api/process/spatial", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: sourceB64, operation: op, params })
+        });
+        data = await res.json();
+        if (data.error) throw new Error(data.error);
+      } else {
+        data = await runCanvasSpatialEnhancement(sourceB64, op, params);
+      }
 
       const labelMap = {
         clahe: `CLAHE (clip=${params.clip_limit})`,
-        he: "Global Hist Eq",
-        gamma: `Gamma (γ=${params.gamma})`,
+        he: "Global Histogram Eq",
+        contrast_stretch: `Contrast Stretch [P${params.low_percentile}-P${params.high_percentile}]`,
+        gamma: `Power-Law Gamma (γ=${params.gamma})`,
+        log: "Log Transform",
+        negative: "Image Negative",
         contrast_brightness: `Linear (α=${params.alpha}, β=${params.beta})`,
-        filter: `Filter (${params.filter_type})`,
-        unsharp: `Unsharp Mask (amt=${params.amount})`,
-        laplacian: `Laplacian (α=${params.alpha})`
+        filter: `Denoise (${params.filter_type})`,
+        unsharp: `Unsharp / High-Boost (${params.amount}x)`,
+        laplacian: `Laplacian Sharpen (α=${params.alpha})`
       };
       const label = labelMap[op] || op;
-      setImageState(currentImageBase64, data.processed_image, data.metadata, label, data.latency_ms);
+      setImageState(sourceB64, data.processed_image, data.metadata, label, data.latency_ms);
       opBadge.textContent = label;
     } catch (err) {
-      alert("Spatial operation failed: " + err);
+      alert("Enhancement operation failed: " + err);
     }
   });
 
@@ -910,6 +1086,451 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fillText("255 (Dense Bone)", w - 82, h - 2);
     };
     img.src = base64Src;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. CLIENT-SIDE BROWSER CANVAS ENGINE (FOR VERCEL / STATIC EDGE FALLBACK)
+  // ---------------------------------------------------------------------------
+  function _loadPixels(b64) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const im = g.getImageData(0, 0, c.width, c.height);
+        resolve({ width: c.width, height: c.height, data: new Uint8ClampedArray(im.data) });
+      };
+      img.onerror = reject;
+      img.src = b64;
+    });
+  }
+
+  function _pixelsToDataUrl(data, width, height) {
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const g = c.getContext("2d");
+    const im = new ImageData(new Uint8ClampedArray(data), width, height);
+    g.putImageData(im, 0, 0);
+    return c.toDataURL("image/png");
+  }
+
+  function _toGray(data, width, height) {
+    const gray = new Uint8Array(width * height);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      gray[j] = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    }
+    return gray;
+  }
+
+  function _computeImageStats(data, width, height, prevGray = null) {
+    const gray = _toGray(data, width, height);
+    const hist = new Uint32Array(256);
+    let minV = 255, maxV = 0, sum = 0;
+    for (let i = 0; i < gray.length; i++) {
+      const v = gray[i];
+      hist[v]++;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+      sum += v;
+    }
+    const n = gray.length;
+    const mean = sum / Math.max(1, n);
+    let varSum = 0, ent = 0;
+    for (let i = 0; i < n; i++) varSum += (gray[i] - mean) ** 2;
+    for (let b = 0; b < 256; b++) {
+      if (hist[b] > 0) {
+        const p = hist[b] / n;
+        ent -= p * Math.log2(p);
+      }
+    }
+    // Tenengrad focus metric (Sobel energy)
+    let tenSum = 0;
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const tl = gray[(y - 1) * width + (x - 1)], tc = gray[(y - 1) * width + x], tr = gray[(y - 1) * width + (x + 1)];
+        const ml = gray[y * width + (x - 1)], mr = gray[y * width + (x + 1)];
+        const bl = gray[(y + 1) * width + (x - 1)], bc = gray[(y + 1) * width + x], br = gray[(y + 1) * width + (x + 1)];
+        const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+        const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+        tenSum += gx * gx + gy * gy;
+      }
+    }
+    const meta = {
+      width,
+      height,
+      channels: 3,
+      color_mode: "RGB (Browser)",
+      dtype: "uint8",
+      min_intensity: minV,
+      max_intensity: maxV,
+      aspect_ratio: Number((width / height).toFixed(3)),
+      mean_intensity: Number(mean.toFixed(2)),
+      std_intensity: Number(Math.sqrt(varSum / Math.max(1, n)).toFixed(2)),
+      tenengrad_after: Number((tenSum / Math.max(1, (width - 2) * (height - 2))).toFixed(2)),
+      entropy_after: Number(ent.toFixed(3))
+    };
+    if (prevGray && prevGray.length === gray.length) {
+      let mseSum = 0, prevMean = 0;
+      for (let i = 0; i < n; i++) {
+        const d = prevGray[i] - gray[i];
+        mseSum += d * d;
+        prevMean += prevGray[i];
+      }
+      const mse = mseSum / Math.max(1, n);
+      const psnr = mse <= 1e-8 ? "Infinity" : Number((10 * Math.log10((255 * 255) / mse)).toFixed(2));
+      prevMean /= Math.max(1, n);
+      let v1 = 0, v2 = 0, cov = 0;
+      for (let i = 0; i < n; i++) {
+        const a = prevGray[i] - prevMean;
+        const b = gray[i] - mean;
+        v1 += a * a; v2 += b * b; cov += a * b;
+      }
+      v1 /= n; v2 /= n; cov /= n;
+      const c1 = (0.01 * 255) ** 2, c2 = (0.03 * 255) ** 2;
+      const ssim = ((2 * prevMean * mean + c1) * (2 * cov + c2)) / ((prevMean ** 2 + mean ** 2 + c1) * (v1 + v2 + c2));
+      meta.mse_to_input = Number(mse.toFixed(2));
+      meta.psnr_to_input_db = psnr;
+      meta.ssim_to_input = Number(ssim.toFixed(4));
+    }
+    return meta;
+  }
+
+  async function computeBrowserImageMetadata(b64, name) {
+    const px = await _loadPixels(b64);
+    const meta = _computeImageStats(px.data, px.width, px.height);
+    meta.filename = name;
+    return meta;
+  }
+
+  function loadStaticDemoXray() {
+    const c = document.createElement("canvas");
+    c.width = 360;
+    c.height = 360;
+    const g = c.getContext("2d");
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, 360, 360);
+    // Slight dark scanner frame + radiographic background
+    const bg = g.createRadialGradient(180, 180, 30, 180, 180, 190);
+    bg.addColorStop(0, "#3b4252");
+    bg.addColorStop(1, "#0b0f17");
+    g.fillStyle = bg;
+    g.fillRect(16, 14, 328, 332);
+    // Tibia & Fibula bone shafts with synthetic oblique fracture cleft
+    g.fillStyle = "#cbd5e1";
+    g.fillRect(142, 30, 44, 146);
+    g.fillRect(148, 184, 44, 146);
+    g.fillStyle = "#94a3b8";
+    g.fillRect(202, 42, 18, 276);
+    // Fracture gap line
+    g.strokeStyle = "#1e293b";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(138, 174);
+    g.lineTo(192, 186);
+    g.stroke();
+    // Salt & pepper noise speckles for cleaning demonstration
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = i % 2 === 0 ? "#ffffff" : "#000000";
+      const rx = 24 + ((i * 73) % 312);
+      const ry = 24 + ((i * 137) % 312);
+      g.fillRect(rx, ry, 2, 2);
+    }
+    const b64 = c.toDataURL("image/png");
+    computeBrowserImageMetadata(b64, "demo_tibia_fibula_xray.png").then(meta => {
+      originalRawBase64 = b64;
+      originalRawMeta = meta;
+      originalFilename = "demo_tibia_fibula_xray.png";
+      setImageState(b64, b64, meta, "demo_tibia_fibula_xray.png");
+      opBadge.textContent = "Demo Radiograph Ready";
+    });
+  }
+
+  function _percentileBounds(arr, lowPct, highPct) {
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < arr.length; i++) hist[arr[i]]++;
+    const loTarget = (lowPct / 100) * arr.length;
+    const hiTarget = (highPct / 100) * arr.length;
+    let acc = 0, pLo = 0, pHi = 255;
+    for (let b = 0; b < 256; b++) {
+      acc += hist[b];
+      if (acc >= loTarget && pLo === 0 && lowPct > 0) { pLo = b; break; }
+    }
+    acc = 0;
+    for (let b = 0; b < 256; b++) {
+      acc += hist[b];
+      if (acc >= hiTarget) { pHi = b; break; }
+    }
+    return [pLo, Math.max(pLo + 1, pHi)];
+  }
+
+  function _medianFilterRGBA(data, w, h) {
+    const out = new Uint8ClampedArray(data.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const vals = [];
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = Math.min(h - 1, Math.max(0, y + dy));
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = Math.min(w - 1, Math.max(0, x + dx));
+              vals.push(data[(yy * w + xx) * 4 + ch]);
+            }
+          }
+          vals.sort((a, b) => a - b);
+          out[idx + ch] = vals[4];
+        }
+        out[idx + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  function _gaussianSmoothRGBA(data, w, h, radius = 1) {
+    const out = new Uint8ClampedArray(data.length);
+    const k = [1, 2, 1, 2, 4, 2, 1, 2, 1];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          let sum = 0, ki = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = Math.min(h - 1, Math.max(0, y + dy));
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = Math.min(w - 1, Math.max(0, x + dx));
+              sum += data[(yy * w + xx) * 4 + ch] * k[ki++];
+            }
+          }
+          out[idx + ch] = Math.round(sum / 16);
+        }
+        out[idx + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  async function runCanvasDataCleaning(b64, params) {
+    const t0 = performance.now();
+    const px = await _loadPixels(b64);
+    let { width: w, height: h, data } = px;
+    const origShape = `${w}x${h}x3`;
+    const prevGray = _toGray(data, w, h);
+    let minBefore = 255, maxBefore = 0;
+    for (let i = 0; i < prevGray.length; i++) {
+      if (prevGray[i] < minBefore) minBefore = prevGray[i];
+      if (prevGray[i] > maxBefore) maxBefore = prevGray[i];
+    }
+
+    const stages = [];
+    let croppedPx = 0, clippedCount = 0, specklesCount = 0;
+
+    if (params.standardize_grayscale) {
+      for (let i = 0; i < data.length; i += 4) {
+        const yv = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        data[i] = data[i + 1] = data[i + 2] = yv;
+      }
+      stages.push("Standardized to Grayscale luminance");
+    }
+
+    if (params.trim_dark_borders) {
+      let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const v = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          if (v > 8) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      const nw = x1 - x0 + 1, nh = y1 - y0 + 1;
+      if (nw >= Math.max(16, w * 0.4) && nh >= Math.max(16, h * 0.4) && (nw < w || nh < h)) {
+        const cropped = new Uint8ClampedArray(nw * nh * 4);
+        for (let y = 0; y < nh; y++) {
+          for (let x = 0; x < nw; x++) {
+            const sIdx = ((y0 + y) * w + (x0 + x)) * 4;
+            const dIdx = (y * nw + x) * 4;
+            cropped[dIdx] = data[sIdx]; cropped[dIdx + 1] = data[sIdx + 1];
+            cropped[dIdx + 2] = data[sIdx + 2]; cropped[dIdx + 3] = 255;
+          }
+        }
+        croppedPx = (w - nw) + (h - nh);
+        data = cropped; w = nw; h = nh;
+        stages.push(`Trimmed dark scanner borders (${croppedPx} px removed)`);
+      } else {
+        stages.push("Border scan clean (0 empty border rows/cols)");
+      }
+    }
+
+    if (params.clip_outliers) {
+      const gCur = _toGray(data, w, h);
+      const [pLo, pHi] = _percentileBounds(gCur, 1, 99);
+      for (let i = 0; i < data.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          if (data[i + ch] < pLo) { data[i + ch] = pLo; clippedCount++; }
+          else if (data[i + ch] > pHi) { data[i + ch] = pHi; clippedCount++; }
+        }
+      }
+      stages.push(`Clipped intensity outliers outside [1%, 99%] (${clippedCount} values)`);
+    }
+
+    if (params.remove_speckles) {
+      const med = _medianFilterRGBA(data, w, h);
+      for (let i = 0; i < data.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          if (Math.abs(data[i + ch] - med[i + ch]) > 35) {
+            data[i + ch] = med[i + ch];
+            specklesCount++;
+          }
+        }
+      }
+      stages.push(`Salt-and-pepper despeckling (${specklesCount} spike values repaired)`);
+    }
+
+    if (params.denoise_method && params.denoise_method !== "none") {
+      data = params.denoise_method === "median"
+        ? _medianFilterRGBA(data, w, h)
+        : _gaussianSmoothRGBA(data, w, h);
+      stages.push(`Applied ${params.denoise_method.toUpperCase()} noise reduction`);
+    }
+
+    if (params.normalize_range) {
+      let lo = 255, hi = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          if (data[i + ch] < lo) lo = data[i + ch];
+          if (data[i + ch] > hi) hi = data[i + ch];
+        }
+      }
+      if (hi > lo) {
+        const scale = 255 / (hi - lo);
+        for (let i = 0; i < data.length; i += 4) {
+          for (let ch = 0; ch < 3; ch++) data[i + ch] = Math.round((data[i + ch] - lo) * scale);
+        }
+      }
+      stages.push("Normalized dynamic range to [0, 255]");
+    }
+
+    const outB64 = _pixelsToDataUrl(data, w, h);
+    const meta = _computeImageStats(data, w, h, w * h === prevGray.length ? prevGray : null);
+    return {
+      cleaned_image: outB64,
+      metadata: meta,
+      latency_ms: Number((performance.now() - t0).toFixed(2)),
+      cleaning_report: {
+        original_shape: origShape,
+        cleaned_shape: `${w}x${h}x3`,
+        borders_cropped_px: croppedPx,
+        outlier_values_clipped: clippedCount,
+        speckles_repaired: specklesCount,
+        denoise_method: params.denoise_method,
+        dynamic_range_before: `[${minBefore}, ${maxBefore}]`,
+        dynamic_range_after: `[${meta.min_intensity}, ${meta.max_intensity}]`,
+        stages_applied: stages,
+        stage_count: stages.length
+      }
+    };
+  }
+
+  async function runCanvasSpatialEnhancement(b64, op, params) {
+    const t0 = performance.now();
+    const px = await _loadPixels(b64);
+    const { width: w, height: h, data } = px;
+    const prevGray = _toGray(data, w, h);
+    let out = new Uint8ClampedArray(data);
+
+    if (op === "negative") {
+      for (let i = 0; i < out.length; i += 4) {
+        out[i] = 255 - out[i]; out[i + 1] = 255 - out[i + 1]; out[i + 2] = 255 - out[i + 2];
+      }
+    } else if (op === "log") {
+      const c = 255 / Math.log(1 + 255);
+      for (let i = 0; i < out.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) out[i + ch] = Math.min(255, Math.round(c * Math.log(1 + out[i + ch])));
+      }
+    } else if (op === "gamma") {
+      const gam = params.gamma || 1.0;
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = Math.min(255, Math.round(((v / 255) ** gam) * 255));
+      for (let i = 0; i < out.length; i += 4) {
+        out[i] = lut[out[i]]; out[i + 1] = lut[out[i + 1]]; out[i + 2] = lut[out[i + 2]];
+      }
+    } else if (op === "contrast_brightness") {
+      const a = params.alpha ?? 1.2, b = params.beta ?? 10;
+      for (let i = 0; i < out.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) out[i + ch] = Math.max(0, Math.min(255, Math.round(a * out[i + ch] + b)));
+      }
+    } else if (op === "contrast_stretch") {
+      const [pLo, pHi] = _percentileBounds(prevGray, params.low_percentile ?? 2, params.high_percentile ?? 98);
+      const scale = 255 / Math.max(1, pHi - pLo);
+      for (let i = 0; i < out.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) out[i + ch] = Math.max(0, Math.min(255, Math.round((out[i + ch] - pLo) * scale)));
+      }
+    } else if (op === "he" || op === "clahe") {
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < prevGray.length; i++) hist[prevGray[i]]++;
+      if (op === "clahe") {
+        const clipThreshold = Math.max(1, Math.round((params.clip_limit || 2.5) * (prevGray.length / 256)));
+        let excess = 0;
+        for (let b = 0; b < 256; b++) {
+          if (hist[b] > clipThreshold) { excess += hist[b] - clipThreshold; hist[b] = clipThreshold; }
+        }
+        const addPerBin = excess / 256;
+        for (let b = 0; b < 256; b++) hist[b] += addPerBin;
+      }
+      const cdf = new Float64Array(256);
+      cdf[0] = hist[0];
+      for (let b = 1; b < 256; b++) cdf[b] = cdf[b - 1] + hist[b];
+      const cdfMin = cdf.find(v => v > 0) || 0;
+      const denom = Math.max(1, cdf[255] - cdfMin);
+      const lut = new Uint8Array(256);
+      for (let b = 0; b < 256; b++) lut[b] = Math.max(0, Math.min(255, Math.round(((cdf[b] - cdfMin) / denom) * 255)));
+      for (let i = 0, p = 0; i < out.length; i += 4, p++) {
+        const ratio = prevGray[p] > 0 ? lut[prevGray[p]] / prevGray[p] : 1;
+        out[i] = Math.min(255, Math.round(out[i] * ratio));
+        out[i + 1] = Math.min(255, Math.round(out[i + 1] * ratio));
+        out[i + 2] = Math.min(255, Math.round(out[i + 2] * ratio));
+      }
+    } else if (op === "filter") {
+      out = params.filter_type === "median" ? _medianFilterRGBA(out, w, h) : _gaussianSmoothRGBA(out, w, h);
+    } else if (op === "unsharp") {
+      const blur = _gaussianSmoothRGBA(out, w, h);
+      const amt = params.amount || 1.8;
+      const thr = params.threshold || 0;
+      for (let i = 0; i < out.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          const diff = out[i + ch] - blur[i + ch];
+          out[i + ch] = Math.abs(diff) >= thr ? Math.max(0, Math.min(255, Math.round(out[i + ch] + amt * diff))) : out[i + ch];
+        }
+      }
+    } else if (op === "laplacian") {
+      const alpha = params.alpha || 0.4;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = (y * w + x) * 4;
+          for (let ch = 0; ch < 3; ch++) {
+            const center = data[idx + ch];
+            const lap = data[((y - 1) * w + x) * 4 + ch] + data[((y + 1) * w + x) * 4 + ch]
+              + data[(y * w + (x - 1)) * 4 + ch] + data[(y * w + (x + 1)) * 4 + ch] - 4 * center;
+            out[idx + ch] = Math.max(0, Math.min(255, Math.round(center - alpha * lap)));
+          }
+        }
+      }
+    }
+
+    const outB64 = _pixelsToDataUrl(out, w, h);
+    const meta = _computeImageStats(out, w, h, prevGray);
+    return {
+      processed_image: outB64,
+      metadata: meta,
+      latency_ms: Number((performance.now() - t0).toFixed(2))
+    };
   }
 
   // Initial Boot
