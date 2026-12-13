@@ -10,6 +10,7 @@ FROM python:3.11-slim AS runtime
 # Set environment flags
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    MPLBACKEND=Agg \
     PORT=5000 \
     APP_HOME=/app
 
@@ -27,9 +28,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-# Layer 2: Core DIP application, dataset, and static HTML/CSS/JS frontend
+# Layer 2: Core DIP application, dataset, pretrained models, and static HTML/CSS/JS frontend
 COPY src/ ./src/
 COPY data/ ./data/
+COPY outputs/models/ ./outputs/models/
 COPY frontend/ ./frontend/
 COPY config.py .
 COPY server.py .
