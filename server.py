@@ -324,35 +324,30 @@ def process_spatial():
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     b64_out = array_to_base64_png(res)
     meta_out = extract_metadata(res)
+    _attach_quality_metrics(meta_out, img, res)
 
-    # Compute objective spatial sharpness (Tenengrad), Shannon entropy, and FR quality metrics
-    gray_in = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
-    gray_out = cv2.cvtColor(res, cv2.COLOR_RGB2GRAY) if res.ndim == 3 else res
+    return jsonify({"processed_image": b64_out, "metadata": meta_out, "latency_ms": latency_ms})
 
-    def _tenengrad(g):
-        gx = cv2.Sobel(g, cv2.CV_64F, 1, 0, ksize=3)
-        gy = cv2.Sobel(g, cv2.CV_64F, 0, 1, ksize=3)
-        return round(float(np.mean(gx**2 + gy**2)), 2)
 
-    def _entropy(g):
-        h = cv2.calcHist([g], [0], None, [256], [0, 256]).ravel()
-        p = h / max(1.0, h.sum())
-        p = p[p > 0]
-        return round(float(-np.sum(p * np.log2(p))), 3)
+def _attach_quality_metrics(meta_out: dict, img_in: np.ndarray, img_out: np.ndarray) -> None:
+    """Attaches No-Reference focus/entropy and Full-Reference PSNR/SSIM metrics in-place."""
+    gray_in = cv2.cvtColor(img_in, cv2.COLOR_RGB2GRAY) if img_in.ndim == 3 else img_in
+    gray_out = cv2.cvtColor(img_out, cv2.COLOR_RGB2GRAY) if img_out.ndim == 3 else img_out
 
-    meta_out["tenengrad_before"] = _tenengrad(gray_in)
-    meta_out["tenengrad_after"] = _tenengrad(gray_out)
-    meta_out["entropy_before"] = _entropy(gray_in)
-    meta_out["entropy_after"] = _entropy(gray_out)
+    nr_in = compute_no_reference_metrics(gray_in)
+    nr_out = compute_no_reference_metrics(gray_out)
+    meta_out["tenengrad_before"] = round(float(nr_in["tenengrad_focus"]), 2)
+    meta_out["tenengrad_after"] = round(float(nr_out["tenengrad_focus"]), 2)
+    meta_out["entropy_before"] = round(float(nr_in["entropy_bits"]), 3)
+    meta_out["entropy_after"] = round(float(nr_out["entropy_bits"]), 3)
+
     if gray_in.shape == gray_out.shape:
         fr_metrics = compute_full_reference_metrics(gray_in, gray_out)
         meta_out["mse_to_input"] = round(float(fr_metrics["mse"]), 2)
         meta_out["psnr_to_input_db"] = (
-            "Infinity" if fr_metrics["psnr_db"] == float("inf") else round(float(fr_metrics["psnr_db"]), 2)
+            "Infinity" if fr_metrics["psnr_db"] >= 999.0 else round(float(fr_metrics["psnr_db"]), 2)
         )
         meta_out["ssim_to_input"] = round(float(fr_metrics["ssim"]), 4)
-
-    return jsonify({"processed_image": b64_out, "metadata": meta_out, "latency_ms": latency_ms})
 
 
 @app.route("/api/process/clean", methods=["POST"])
@@ -383,21 +378,7 @@ def process_clean():
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         b64_out = array_to_base64_png(display_arr)
         meta_out = extract_metadata(display_arr)
-
-        gray_in = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
-        gray_out = cv2.cvtColor(display_arr, cv2.COLOR_RGB2GRAY)
-        nr_in = compute_no_reference_metrics(gray_in)
-        nr_out = compute_no_reference_metrics(gray_out)
-        meta_out["tenengrad_before"] = round(float(nr_in["tenengrad"]), 2)
-        meta_out["tenengrad_after"] = round(float(nr_out["tenengrad"]), 2)
-        meta_out["entropy_before"] = round(float(nr_in["entropy"]), 3)
-        meta_out["entropy_after"] = round(float(nr_out["entropy"]), 3)
-        if gray_in.shape == gray_out.shape:
-            fr_metrics = compute_full_reference_metrics(gray_in, gray_out)
-            meta_out["psnr_to_input_db"] = (
-                "Infinity" if fr_metrics["psnr_db"] == float("inf") else round(float(fr_metrics["psnr_db"]), 2)
-            )
-            meta_out["ssim_to_input"] = round(float(fr_metrics["ssim"]), 4)
+        _attach_quality_metrics(meta_out, img, display_arr)
 
         return jsonify({
             "cleaned_image": b64_out,
