@@ -1,83 +1,96 @@
-# AI-Based Intelligent Image Processing and Analysis System (OrthoScan AI)
+<div align="center">
 
-[![Course: DSC4019](https://img.shields.io/badge/Course-DSC4019%20Digital%20Image%20Processing-blue.svg)](https://)
-[![Program: M.Tech Data Science](https://img.shields.io/badge/Program-M.Tech%20Data%20Science-green.svg)](https://)
-[![Tests: 48 Passing](https://img.shields.io/badge/Tests-48%2F48%20Passing-success.svg)](https://)
-[![Dataset: Tibia & Fibula Bone Fracture](https://img.shields.io/badge/Dataset-Bone%20Fracture%20(Tibia%20%26%20Fibula)-orange.svg)](https://)
-[![Vercel: Container Live](https://img.shields.io/badge/Vercel-Container%20Deployed-000000.svg)](https://orthoscan-dip.vercel.app)
+# 🦴 OrthoScan AI — Smart X-Ray Cleaning & Image Enhancement App
 
-**Live Deployment:** https://orthoscan-dip.vercel.app  
-**Course:** DSC4019 – Digital Image Processing Mini Project  
-**Candidate:** Anish Inamadar (M.Tech Data Science)  
-**Target Submission Date:** 22 December 2026  
+**Turn dark, grainy, or hard-to-read X-rays into clear, sharp medical images right in your browser.**
 
----
+[![Live App on Vercel](https://img.shields.io/badge/Live%20Demo-orthoscan--dip.vercel.app-000000?style=for-the-badge&logo=vercel)](https://orthoscan-dip.vercel.app)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-48%2F48%20Passing-10b981?style=for-the-badge)](./tests)
+[![Course](https://img.shields.io/badge/Course-DSC4019%20Digital%20Image%20Processing-2563eb?style=for-the-badge)](#)
 
-## 1. Project Overview
+🌐 **Try the Live App:** **[https://orthoscan-dip.vercel.app](https://orthoscan-dip.vercel.app)**  
+👤 **Created By:** Anish Inamadar (M.Tech Data Science) • **Target Submission:** 22 December 2026
 
-**OrthoScan AI** is an end-to-end Intelligent Image Processing & Medical Imaging workbench engineered for **Orthopedic X-Ray Radiographs** (**Bone Fracture Dataset – Tibia and Fibula**). It merges an interactive HTML/CSS/JS frontend with a Python Flask + OpenCV/scikit-image/scikit-learn backend inside a single OCI container:
-
-1. **Image Data Cleaning Studio ([src/preprocessing.py](src/preprocessing.py)):** Configurable multi-stage cleaning pipeline (dark scanner border trimming, percentile outlier clipping `[P1–P99]`, 3×3 salt-and-pepper despeckling, Bilateral/Median/Gaussian/NLM noise reduction, grayscale luminance standardization, and `[0, 255]` dynamic range normalization) with stage-by-stage audit metrics.
-2. **10 Interactive Image Enhancement Types ([src/enhancement.py](src/enhancement.py)):** CLAHE, Global Histogram Equalization, Percentile Contrast Stretching, Power-Law Gamma Correction, Logarithmic Transform, Image Negative, Linear Brightness/Contrast, Spatial Denoising Filters, High-Boost Unsharp Masking, and 2nd-Order Laplacian Sharpening — with pixel-aligned split-curtain and side-by-side comparison, 256-bin histograms, and PSNR/SSIM/Tenengrad readouts.
-3. **Acquisition & Color Preprocessing ([src/acquisition.py](src/acquisition.py), [src/preprocessing.py](src/preprocessing.py)):** Multi-format validation (`.png`, `.jpg`, `.tif`, `.bmp`, up to `8192 px` / `50 MB`), `RGB ↔ Gray / HSV / LAB / YCrCb` conversions, channel decomposition, and aspect-ratio preserving resizing.
-4. **Frequency & Wavelet Analysis ([src/frequency_analysis.py](src/frequency_analysis.py)):** 2D-FFT spectrum analysis, Ideal/Butterworth/Gaussian filtering, IDFT reconstruction, Gibbs ringing benchmarks, and 2D Haar Discrete Wavelet Transform (`LL`, `LH`, `HL`, `HH`).
-5. **Segmentation & Morphology ([src/segmentation.py](src/segmentation.py)):** Otsu optimal & Adaptive Gaussian thresholding, Sobel/Scharr/Canny edge detection, morphological operations, and marker-controlled Watershed segmentation.
-6. **Feature Extraction, ML Analytics & Benchmarking ([src/feature_extraction.py](src/feature_extraction.py), [src/intelligent_analytics.py](src/intelligent_analytics.py), [src/evaluation.py](src/evaluation.py)):** Statistical moments, GLCM Haralick textures, 7 Hu Invariant Moments, zero-leakage Random Forest degradation/screening models, PSNR/SSIM, No-Reference Tenengrad focus, and 11-stage latency profiling.
+</div>
 
 ---
 
-## 2. Dataset & Git LFS Storage
+## ✨ What Does This Project Do?
 
-- **Primary Archive (Git LFS):** `data/Bone Facture Dataset - Tiba and Fibula.zip` (`2,127` PNG radiographs: `2,000 fracture` RGB + `127 normal` high-res Grayscale up to `4248x4909` px)
-- **Container Sample Pack:** `data/samples/` (`6` lightweight PNGs bundled for cloud container preview)
-- **Reference Sheet & Notebook:** `DSC4019_Mini_Project_and_Datasets.xlsx`, `DSC4019_Image_Enhancement.ipynb`
+Hospital and clinic X-ray images often come out **too dark, blurry, noisy, or surrounded by black borders**. **OrthoScan AI** makes it easy for anyone to upload an X-ray (or pick one from the built-in **Tibia & Fibula Bone Fracture** collection), **clean it automatically**, **try different enhancement filters**, and **compare the Before vs. After image side by side** before downloading the improved version.
+
+No coding needed — just upload an image, click a button, drag the comparison slider, and download your enhanced image!
 
 ---
 
-## 3. Repository Structure
+## 🛠️ Key Features in Plain Words
 
-```text
-DIP/
-├── app.py                               # Streamlit analytical dashboard (port 8501)
-├── server.py                            # Unified Flask REST API + static frontend server
-├── frontend/                            # HTML/CSS/JS studio (with Browser Canvas fallback)
-├── Dockerfile                           # Local/cloud Docker image (port 5000)
-├── Dockerfile.vercel                    # Vercel OCI Container image (port 80)
-├── docker-compose.yml                   # Local container orchestration
-├── config.py                            # Paths, validation limits & metadata
-├── src/                                 # Core DIP & ML modules (W1–W7)
-├── tests/                               # Pytest suite (48 unit tests)
-├── outputs/models/                      # Pretrained Random Forest & baseline bundles
-├── data/
-│   ├── Bone Facture Dataset - Tiba and Fibula.zip  # Full dataset (Git LFS)
-│   └── samples/                         # Lightweight cloud sample X-rays
-└── reports/
-    ├── Week 1.pdf ... Week 7.pdf        # Weekly progress reports (PDF)
-    └── final_report/FINAL_PROJECT_REPORT.md
+| Feature | What It Does for Your Image |
+|---|---|
+| 🧹 **1. One-Click Image Cleaning** | Automatically crops empty black borders, fixes white/black dust specks, softens grainy noise, and balances overall brightness. Also gives a simple summary of what was cleaned. |
+| ✨ **2. 10 Image Enhancement Choices** | Lets you pick the exact fix your image needs — brighten dark shadows, boost bone contrast, sharpen blurry cracks, smooth grain, or invert light/dark areas (**Image Negative**). |
+| ↔️ **3. Live Before & After Comparison** | Drag a smooth slider across the image (or switch to **Side-by-Side View**) to clearly see the difference between the original and improved image. |
+| 📊 **4. Instant Quality Check & Charts** | Shows a brightness chart (histogram) and clear clarity/quality scores so you know whether the image actually got sharper. |
+| 🧠 **5. Smart Quality & Fracture Screening** | Uses trained machine-learning models to rate overall X-ray clarity (`0–100`) and check whether the image looks normal, blurry, noisy, or low-contrast. |
+| 💾 **6. Stack & Download** | Clean an image first, send that cleaned image straight into an enhancement filter, and download the final PNG anytime. |
+
+---
+
+## 🎨 The 10 Enhancement Types Included
+
+1. **CLAHE (Smart Local Contrast)** — Brings out hidden bone details in small regions without making the whole picture harsh.
+2. **Histogram Equalization** — Spreads out dark and light shades evenly across the full image.
+3. **Contrast Stretching** — Pulls dull, washed-out gray tones so bones stand out clearly.
+4. **Power-Law Gamma** — Smoothly brightens dark shadows or tones down overly bright spots.
+5. **Log Transform** — Reveals faint details hidden inside very dark regions.
+6. **Image Negative** — Flips black and white tones (helpful for spotting tiny hairline cracks).
+7. **Brightness & Contrast** — Simple manual sliders to make any image lighter, darker, or bolder.
+8. **Noise Reduction Filters** — Smooths grainy speckles while keeping bone edges crisp (*Bilateral, Median, Gaussian, Non-Local Means*).
+9. **Unsharp / High-Boost Sharpening** — Makes soft or blurry bone outlines look crisper.
+10. **Laplacian Sharpening** — Highlights fine edges and fracture lines.
+
+---
+
+## 📁 Dataset & Project Files
+
+- **Bone Fracture Dataset (Tibia & Fibula):** `2,127` real PNG X-rays (`2,000` fracture + `127` normal), stored safely with **Git LFS** (`data/Bone Facture Dataset - Tiba and Fibula.zip`), plus `6` lightweight sample images in `data/samples/` for fast cloud loading.
+- **Weekly Progress Reports (PDF):** [`reports/Week 1.pdf`](./reports/Week%201.pdf) through [`reports/Week 7.pdf`](./reports/Week%207.pdf)
+- **Final Report:** [`reports/final_report/FINAL_PROJECT_REPORT.md`](./reports/final_report/FINAL_PROJECT_REPORT.md)
+- **Notebook & Dataset Sheet:** [`DSC4019_Image_Enhancement.ipynb`](./DSC4019_Image_Enhancement.ipynb) & [`DSC4019_Mini_Project_and_Datasets.xlsx`](./DSC4019_Mini_Project_and_Datasets.xlsx)
+
+---
+
+## 🚀 How to Run It Yourself
+
+### Option A: Open Online (Fastest)
+Visit **[https://orthoscan-dip.vercel.app](https://orthoscan-dip.vercel.app)** — the backend and frontend run together inside a Docker container on Vercel.
+
+### Option B: Run Locally on Your Computer
+```bash
+# 1. Install packages
+pip install -r requirements.txt
+
+# 2. Start the main web app
+python server.py          # Open http://localhost:5000
+
+# Or open the analytics dashboard
+streamlit run app.py      # Open http://localhost:8501
+```
+
+### Option C: Run with Docker
+```bash
+docker compose up --build
+```
+
+### Run Automated Checks
+```bash
+python -m pytest tests/ -v   # 48 / 48 tests passing
 ```
 
 ---
 
-## 4. Quick Start & Deployment
+<div align="center">
 
-1. **Install & Run Unit Tests (`48 tests`):**
-   ```bash
-   pip install -r requirements.txt
-   python -m pytest tests/ -v
-   ```
-2. **Run Unified Web App Locally:**
-   ```bash
-   python server.py          # http://localhost:5000
-   ```
-3. **Run Streamlit Dashboard:**
-   ```bash
-   streamlit run app.py      # http://localhost:8501
-   ```
-4. **Run Locally via Docker:**
-   ```bash
-   docker compose up --build
-   ```
-5. **Deploy Merged Container to Vercel:**
-   ```bash
-   vercel deploy --project orthoscan-dip --prod --yes
-   ```
+Made by **Anish Inamadar** • [GitHub](https://github.com/IKnowU27735300) • [LinkedIn](https://www.linkedin.com/in/anish-inamadar-858461303) • [Portfolio](https://resume-nu-red-78.vercel.app/)
+
+</div>
