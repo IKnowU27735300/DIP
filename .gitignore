@@ -11,6 +11,8 @@ kaggle.json
 
 # Data files (keep raw dataset immutable and uncommitted)
 data/raw/
+data/*.zip
+*.zip
 data/processed/*.png
 data/processed/*.jpg
 data/processed/*.tif
