@@ -1,0 +1,36 @@
+# ==============================================================================
+# OrthoScan AI — Vercel OCI Container Image (Dockerfile.vercel)
+# Merges Python Flask DIP Backend (server.py + src/) with HTML/CSS/JS Frontend
+# ==============================================================================
+
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    MPLBACKEND=Agg \
+    PORT=80 \
+    APP_HOME=/app
+
+# Minimal OS shared libraries required by OpenCV & Matplotlib
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR ${APP_HOME}
+
+# Install streamlined backend/ML dependencies
+COPY requirements-vercel.txt .
+RUN pip install --no-cache-dir -r requirements-vercel.txt
+
+# Merge DIP backend, sample radiographs, pretrained ML bundles & static frontend
+COPY src/ ./src/
+COPY frontend/ ./frontend/
+COPY outputs/models/ ./outputs/models/
+COPY data/samples/ ./data/samples/
+COPY config.py server.py ./
+
+EXPOSE 80
+
+# Vercel routes inbound HTTP traffic to port 80 (or $PORT if configured)
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-80} --workers 1 --threads 4 --timeout 120 server:app"]

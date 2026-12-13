@@ -43,7 +43,7 @@ DATASET_METADATA = {
     "classes": {"fracture": 2000, "normal": 127},
 }
 
-# Ensure all essential output directories exist
+# Ensure all essential output directories exist (ignore safely on read-only paths)
 for directory in [
     RAW_DATA_DIR,
     PROCESSED_DATA_DIR,
@@ -55,4 +55,7 @@ for directory in [
     EVALUATION_RESULTS_DIR,
     CHARTS_DIR,
 ]:
-    directory.mkdir(parents=True, exist_ok=True)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass

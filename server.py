@@ -65,6 +65,16 @@ from src.intelligent_analytics import (
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+SAMPLES_DATA_DIR = BASE_DIR / "data" / "samples"
+
+
+def _get_active_dataset_dir() -> Path:
+    """Returns full raw dataset directory when present, otherwise compact sample pack."""
+    if RAW_DATA_DIR.exists():
+        for p in RAW_DATA_DIR.rglob("*"):
+            if p.is_file() and p.suffix.lower() in ALLOWED_EXTENSIONS:
+                return RAW_DATA_DIR
+    return SAMPLES_DATA_DIR
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 CORS(app)
@@ -105,7 +115,7 @@ def index():
 
 @app.route("/api/dataset/inventory", methods=["GET"])
 def get_inventory():
-    inv = scan_dataset_inventory(RAW_DATA_DIR)
+    inv = scan_dataset_inventory(_get_active_dataset_dir())
     cls_filter = request.args.get("class")
     limit = request.args.get("limit", type=int)
 
@@ -131,7 +141,7 @@ def get_inventory():
 
 @app.route("/api/dataset/image/<path:filename>", methods=["GET"])
 def get_dataset_image(filename):
-    base_resolved = RAW_DATA_DIR.resolve()
+    base_resolved = _get_active_dataset_dir().resolve()
     p = (base_resolved / filename).resolve()
     if base_resolved not in p.parents or not p.exists() or not p.is_file():
         return jsonify({"error": "File not found"}), 404
