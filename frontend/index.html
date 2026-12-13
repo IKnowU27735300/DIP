@@ -43,21 +43,6 @@
   <div class="app-layout">
     <!-- SIDEBAR CONTROLS -->
     <aside class="sidebar">
-      <!-- NAVIGATION TABS -->
-      <div class="nav-section">
-        <label class="section-title">IMAGE CLEANING, ENHANCEMENT & DIP SUITE</label>
-        <div class="tab-btn-group">
-          <button class="tab-btn active" data-tab="tab-cleaning">🧹 1. Image Data Cleaning Process</button>
-          <button class="tab-btn" data-tab="tab-spatial">✨ 2. Image Enhancement Types</button>
-          <button class="tab-btn" data-tab="tab-dataset">📁 3. Bone X-Ray Dataset Explorer</button>
-          <button class="tab-btn" data-tab="tab-preprocessing">🎨 4. Color Space & Resize (W1)</button>
-          <button class="tab-btn" data-tab="tab-frequency">🌐 5. Frequency & Wavelets Lab (W3)</button>
-          <button class="tab-btn" data-tab="tab-segmentation">✂️ 6. Segmentation & Morphology (W4)</button>
-          <button class="tab-btn" data-tab="tab-features">🧠 7. Features & Analytics (W5)</button>
-          <button class="tab-btn" data-tab="tab-evaluation">📏 8. Evaluation & Status (W6–W7)</button>
-        </div>
-      </div>
-
       <!-- ACTIVE IMAGE INGESTION / SELECTOR -->
       <div class="control-box">
         <label class="section-title">RADIOGRAPH SELECTOR</label>
@@ -611,6 +596,21 @@
             Profiles all 11 DIP stages on the selected Tibia & Fibula radiograph, computes No-Reference focus metrics, and displays complete milestone status.
           </p>
           <button class="action-btn primary" id="runEvalBtn">⚡ Profile Full DIP Pipeline Latency</button>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS (LISTED AT BOTTOM OF SIDEBAR) -->
+      <div class="nav-section">
+        <label class="section-title">IMAGE CLEANING, ENHANCEMENT &amp; DIP SUITE</label>
+        <div class="tab-btn-group">
+          <button class="tab-btn active" data-tab="tab-cleaning">🧹 1. Image Data Cleaning Process</button>
+          <button class="tab-btn" data-tab="tab-spatial">✨ 2. Image Enhancement Types</button>
+          <button class="tab-btn" data-tab="tab-dataset">📁 3. Bone X-Ray Dataset Explorer</button>
+          <button class="tab-btn" data-tab="tab-preprocessing">🎨 4. Color Space &amp; Resize (W1)</button>
+          <button class="tab-btn" data-tab="tab-frequency">🌐 5. Frequency &amp; Wavelets Lab (W3)</button>
+          <button class="tab-btn" data-tab="tab-segmentation">✂️ 6. Segmentation &amp; Morphology (W4)</button>
+          <button class="tab-btn" data-tab="tab-features">🧠 7. Features &amp; Analytics (W5)</button>
+          <button class="tab-btn" data-tab="tab-evaluation">📏 8. Evaluation &amp; Status (W6–W7)</button>
         </div>
       </div>
     </aside>
